@@ -12,15 +12,18 @@ const tagUnfocusDecorations = Array.from({ length: 8 }).map((_, i) =>
 	vscode.window.createTextEditorDecorationType({
 		opacity: Math.pow(0.7, i).toString(),
 		isWholeLine: true,
-	})
+	}),
 );
 
 export function activate(selector: vscode.DocumentSelector) {
-	const editor2Decorations = new Map<vscode.TextEditor, {
-		currentTagDecIndex: number;
-		targetTagDecIndex: number;
-		tagRanges: [number, number][];
-	}>();
+	const editor2Decorations = new Map<
+		vscode.TextEditor,
+		{
+			currentTagDecIndex: number;
+			targetTagDecIndex: number;
+			tagRanges: [number, number][];
+		}
+	>();
 
 	setInterval(() => {
 		for (const [editor, info] of Array.from(editor2Decorations)) {
@@ -29,16 +32,19 @@ export function activate(selector: vscode.DocumentSelector) {
 
 				if (info.targetTagDecIndex > info.currentTagDecIndex) {
 					info.currentTagDecIndex++;
-				}
-				else {
+				} else {
 					info.currentTagDecIndex--;
 				}
 
 				if (info.currentTagDecIndex > 0) {
 					editor.setDecorations(
 						tagUnfocusDecorations[info.currentTagDecIndex]!,
-						info.tagRanges.map(range =>
-							new vscode.Range(new vscode.Position(range[0], 0), new vscode.Position(range[1], 0))
+						info.tagRanges.map(
+							(range) =>
+								new vscode.Range(
+									new vscode.Position(range[0], 0),
+									new vscode.Position(range[1], 0),
+								),
 						),
 					);
 				}
@@ -55,7 +61,7 @@ export function activate(selector: vscode.DocumentSelector) {
 	const activeSelection = useTextEditorSelection(activeTextEditor);
 	const activeText = useDocumentText(() => activeTextEditor.value?.document);
 
-	watch(visibleTextEditors, editors => {
+	watch(visibleTextEditors, (editors) => {
 		for (const [editor, info] of editor2Decorations) {
 			if (!editors.includes(editor)) {
 				info.targetTagDecIndex = 0;
@@ -79,11 +85,14 @@ export function activate(selector: vscode.DocumentSelector) {
 		}, 100);
 	});
 
-	watch(() => config.editor.focusMode, () => {
-		for (const editor of visibleTextEditors.value) {
-			updateDecorations(editor);
-		}
-	});
+	watch(
+		() => config.editor.focusMode,
+		() => {
+			for (const editor of visibleTextEditors.value) {
+				updateDecorations(editor);
+			}
+		},
+	);
 
 	async function updateDecorations(editor: vscode.TextEditor) {
 		if (!vscode.languages.match(selector, editor.document)) {
@@ -129,8 +138,7 @@ export function activate(selector: vscode.DocumentSelector) {
 		for (const rootRange of rootRanges) {
 			if (rootRange.end - rootRange.start <= 1) {
 				info.tagRanges.push([rootRange.start, rootRange.end]);
-			}
-			else {
+			} else {
 				info.tagRanges.push([rootRange.start, rootRange.start]);
 				info.tagRanges.push([rootRange.end, rootRange.end]);
 				inBlock ||= currentLine >= rootRange.start + 1 && currentLine <= rootRange.end - 1;
@@ -139,8 +147,7 @@ export function activate(selector: vscode.DocumentSelector) {
 
 		if (config.editor.focusMode && inBlock) {
 			info.targetTagDecIndex = tagUnfocusDecorations.length - 1;
-		}
-		else {
+		} else {
 			info.targetTagDecIndex = 0;
 		}
 	}

@@ -2,8 +2,7 @@ import { startServer } from './lib/server';
 
 if (process.argv.includes('--version')) {
 	console.log(require('./package.json').version);
-}
-else {
+} else {
 	let ts;
 	for (const arg of process.argv) {
 		if (arg.startsWith('--tsdk=')) {

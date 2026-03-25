@@ -1,4 +1,9 @@
-import type { CompletionItem, CompletionItemKind, LanguageServicePlugin, TextDocument } from '@volar/language-service';
+import type {
+	CompletionItem,
+	CompletionItemKind,
+	LanguageServicePlugin,
+	TextDocument,
+} from '@volar/language-service';
 import { type TextRange, tsCodegen } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
@@ -21,7 +26,8 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						return;
 					}
 
-					const enabled = await context.env.getConfiguration<boolean>?.('vue.suggest.defineAssignment') ?? true;
+					const enabled =
+						(await context.env.getConfiguration<boolean>?.('vue.suggest.defineAssignment')) ?? true;
 					if (!enabled) {
 						return;
 					}
@@ -74,7 +80,9 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 
 						let offset;
 						for (const [, map] of mappings) {
-							for (const [generatedOffset] of map.toGeneratedLocation(scriptSetup!.startTagEnd + exp.start)) {
+							for (const [generatedOffset] of map.toGeneratedLocation(
+								scriptSetup!.startTagEnd + exp.start,
+							)) {
 								offset = generatedOffset;
 								break;
 							}
@@ -88,13 +96,15 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 							label: name,
 							kind: 6 satisfies typeof CompletionItemKind.Variable,
 							commitCharacters: ['.', ',', ';'],
-							additionalTextEdits: [{
-								newText: `const ${name} = `,
-								range: {
-									start: pos,
-									end: pos,
+							additionalTextEdits: [
+								{
+									newText: `const ${name} = `,
+									range: {
+										start: pos,
+										end: pos,
+									},
 								},
-							}],
+							],
 						});
 					}
 				},
@@ -106,13 +116,11 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 function shouldSkip(ts: typeof import('typescript'), node: ts.Node, pos: number) {
 	if (ts.isStringLiteral(node) && pos >= node.getFullStart() && pos <= node.getEnd()) {
 		return true;
-	}
-	else if (ts.isTemplateLiteral(node) && pos >= node.getFullStart() && pos <= node.getEnd()) {
+	} else if (ts.isTemplateLiteral(node) && pos >= node.getFullStart() && pos <= node.getEnd()) {
 		return true;
-	}
-	else {
+	} else {
 		let _shouldSkip = false;
-		node.forEachChild(node => {
+		node.forEachChild((node) => {
 			if (_shouldSkip) {
 				return;
 			}

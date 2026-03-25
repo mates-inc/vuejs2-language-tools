@@ -1,119 +1,58 @@
-# Vue (Official)
+# Vue 2 Language Tools
 
-<p>
-  <a href="https://marketplace.visualstudio.com/items?itemName=Vue.volar"><img src="https://img.shields.io/visual-studio-marketplace/v/Vue.volar?labelColor=18181B&color=1584FC" alt="Version"></a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=Vue.volar"><img src="https://img.shields.io/visual-studio-marketplace/i/Vue.volar?labelColor=18181B&color=1584FC" alt="Downloads"></a>
-</p>
+@mates-inc の社内向け fork 版 VS Code 拡張です。Vue 2 が EOL であることを理解したうえで、社内に残っている legacy プロジェクトを最低限扱い続けるために使います。
 
-Vue language support extension for VSCode, providing a full development experience for Vue Single File Components (SFCs).
+## 重要な注意
 
-## Features
+- 通常は `vuejs/language-tools` の公式版を使ってください。この拡張は公式の代替ではありません
+- Vue 2 の延命は推奨されません
+- EOL 済みプロダクトを支え続けることは、エコシステムにとって好ましい話ではありません
+- この拡張は新規開発や社外公開のためではなく、@mates-inc 社内の塩漬け案件を軽くメンテするためだけに配布します
+- VS Code Marketplace には公開しません
+- `vuejs/language-tools` と関連ツールをメンテナンスしてくれているすべての方々に感謝します。この fork はその努力の代わりになるものではありません
 
-- **Syntax Highlighting** - Supports HTML, CSS, JavaScript, TypeScript, Pug, SCSS, Less, etc. in Vue SFCs
-- **Intelligent Completion** - Auto-completion for components, props, events, slots, and directives
-- **Type Checking** - Full TypeScript type inference, including expressions in templates
-- **Error Diagnostics** - Real-time display of Vue compiler errors
-- **Code Navigation** - Go to definition, find references
-- **Refactoring** - Rename, extract component
-- **Formatting** - Format SFCs by block
+## インストール
 
-## Installation
+このリポジトリを clone して VSIX を作り、`code` コマンドでインストールしてください。
 
-Search for `Vue (Official)` or `Vue.volar` in the VSCode extension marketplace and click install.
+```bash
+git clone https://github.com/mates-inc/vuejs2-language-tools.git
+cd vuejs2-language-tools
+vp install
+vp run build:vsix
+code --install-extension ./dist/vue2-language-tools.vsix --force
+```
 
-## Configuration
+公式の Vue 拡張 (`Vue.volar`) は同時に有効化しないでください。
 
-### Editor Settings
+```bash
+code --uninstall-extension Vue.volar
+```
 
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.editor.focusMode` | `boolean` | `false` | Enable focus mode |
-| `vue.editor.reactivityVisualization` | `boolean` | `true` | Show reactivity variable visualization |
-| `vue.editor.templateInterpolationDecorators` | `boolean` | `true` | Show template interpolation decorators |
+## 対象バージョン
 
-### Completion Settings
+- Vue 2.7: 推奨
+- Vue 2.0 - 2.6: best effort
 
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.suggest.componentNameCasing` | `string` | `preferPascalCase` | Component name casing style (`preferKebabCase`, `preferPascalCase`, `alwaysKebabCase`, `alwaysPascalCase`) |
-| `vue.suggest.propNameCasing` | `string` | `preferCamelCase` | Prop name casing style (`preferKebabCase`, `preferCamelCase`, `alwaysKebabCase`, `alwaysCamelCase`) |
-| `vue.suggest.defineAssignment` | `boolean` | `true` | Suggest assignments for `defineProps`, etc. |
+`tsconfig.json` では次のように `vueCompilerOptions.target` を明示することを推奨します。
 
-### Auto-Insert Settings
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.autoInsert.dotValue` | `boolean` | `false` | Auto-insert `.value` |
-| `vue.autoInsert.bracketSpacing` | `boolean` | `true` | Auto-insert spaces in `{{ }}` |
-
-### Inlay Hints Settings
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.inlayHints.destructuredProps` | `boolean` | `false` | Show types for destructured props |
-| `vue.inlayHints.inlineHandlerLeading` | `boolean` | `false` | Show parameters for inline handlers |
-| `vue.inlayHints.missingProps` | `boolean` | `false` | Show missing required props |
-| `vue.inlayHints.optionsWrapper` | `boolean` | `false` | Show Options API wrapper |
-| `vue.inlayHints.vBindShorthand` | `boolean` | `false` | Show v-bind shorthand hints |
-
-### Formatting Settings
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.format.script.enabled` | `boolean` | `true` | Enable script block formatting |
-| `vue.format.template.enabled` | `boolean` | `true` | Enable template block formatting |
-| `vue.format.style.enabled` | `boolean` | `true` | Enable style block formatting |
-| `vue.format.wrapAttributes` | `string` | `auto` | Attribute wrapping style |
-
-### Server Settings
-
-| Option | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `vue.server.path` | `string` | - | Custom language server path |
-| `vue.server.includeLanguages` | `string[]` | `["vue"]` | Language IDs to process |
-| `vue.trace.server` | `string` | `off` | Server trace level |
-
-## Commands
-
-| Command | Description |
-| :--- | :--- |
-| `Vue: Welcome` | Open the welcome page |
-| `Vue: Restart Server` | Restart the language server |
-
-## Using Workspace TypeScript
-
-It is recommended to use the TypeScript version from your project instead of the one built into VSCode:
-
-1. Create `.vscode/settings.json` in your project root
-2. Add the following settings:
-
-```json
+```jsonc
 {
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true
+  "vueCompilerOptions": {
+    "target": 2.7
+  }
 }
 ```
 
-## Troubleshooting
+## 開発
 
-If you encounter any issues, you can try the following steps:
+```bash
+vp install
+vp run build
+vp run check
+vp run test
+```
 
-1. **Reload Window**: Run the `Developer: Reload Window` command in VSCode
-2. **Check `vue-tsc`**: Run `npx vue-tsc --noEmit` in the command line to check for type errors
-3. **Check Output Channel**: In VSCode's "Output" panel, select `Vue Language Server` to see if there are any error messages
+## ライセンス
 
-If the problem persists, feel free to open an issue on [GitHub Issues](https://github.com/vuejs/language-tools/issues).
-
-## ❤️ Sponsors
-
-This project's continued development is made possible by our generous sponsors:
-
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.svg">
-    <img src="https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.png"/>
-  </a>
-</p>
-
-## License
-
-[MIT](https://github.com/vuejs/language-tools/blob/master/LICENSE) License
+[MIT](../../LICENSE)

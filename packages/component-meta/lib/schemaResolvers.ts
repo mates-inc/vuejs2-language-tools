@@ -1,7 +1,14 @@
 import type * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import { resolveDefaultOptionExpression } from './scriptSetup';
-import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSchema, SlotMeta } from './types';
+import type {
+	Declaration,
+	EventMeta,
+	ExposeMeta,
+	PropertyMeta,
+	PropertyMetaSchema,
+	SlotMeta,
+} from './types';
 
 const publicPropsInterfaces = new Set([
 	'PublicProps',
@@ -42,8 +49,7 @@ export function createSchemaResolvers(
 					if (typeof result === 'boolean') {
 						return result;
 					}
-				}
-				else if (name === item) {
+				} else if (name === item) {
 					return true;
 				}
 			}
@@ -58,7 +64,7 @@ export function createSchemaResolvers(
 	}
 
 	function getJsDocTags(target: ts.Symbol | ts.Signature) {
-		return target.getJsDocTags(typeChecker).map(tag => ({
+		return target.getJsDocTags(typeChecker).map((tag) => ({
 			name: tag.name,
 			text: tag.text !== undefined ? ts.displayPartsToString(tag.text) : undefined,
 		}));
@@ -82,9 +88,12 @@ export function createSchemaResolvers(
 						const key = option.name.getText();
 						if (key === 'default') {
 							const defaultExp = resolveDefaultOptionExpression(ts, option.initializer);
-							_default = printer.printNode(ts.EmitHint.Expression, defaultExp, decl.getSourceFile());
-						}
-						else if (key === 'required') {
+							_default = printer.printNode(
+								ts.EmitHint.Expression,
+								defaultExp,
+								decl.getSourceFile(),
+							);
+						} else if (key === 'required') {
 							if (option.initializer.getText() === 'true') {
 								required = true;
 							}
@@ -103,7 +112,7 @@ export function createSchemaResolvers(
 			required,
 			type: getFullyQualifiedName(subtype),
 			get schema() {
-				return schema ??= resolveSchema(subtype);
+				return (schema ??= resolveSchema(subtype));
 			},
 			get declarations() {
 				if (deprecatedOptions.noDeclarations) {
@@ -117,7 +126,7 @@ export function createSchemaResolvers(
 				}
 			},
 			getDeclarations() {
-				return declarations ??= getDeclarations(propSymbol.declarations ?? []);
+				return (declarations ??= getDeclarations(propSymbol.declarations ?? []));
 			},
 			getTypeObject() {
 				return subtype;
@@ -143,9 +152,7 @@ export function createSchemaResolvers(
 		const propType = typeChecker.getNonNullableType(typeChecker.getTypeOfSymbol(prop));
 		const signatures = propType.getCallSignatures();
 		const paramType = signatures[0]?.parameters[0];
-		const subtype = paramType
-			? typeChecker.getTypeOfSymbol(paramType)
-			: typeChecker.getAnyType();
+		const subtype = paramType ? typeChecker.getTypeOfSymbol(paramType) : typeChecker.getAnyType();
 		let schema: PropertyMetaSchema | undefined;
 		let declarations: Declaration[] | undefined;
 
@@ -155,7 +162,7 @@ export function createSchemaResolvers(
 			description: ts.displayPartsToString(prop.getDocumentationComment(typeChecker)),
 			tags: getJsDocTags(prop),
 			get schema() {
-				return schema ??= resolveSchema(subtype);
+				return (schema ??= resolveSchema(subtype));
 			},
 			get declarations() {
 				if (deprecatedOptions.noDeclarations) {
@@ -169,7 +176,7 @@ export function createSchemaResolvers(
 				}
 			},
 			getDeclarations() {
-				return declarations ??= getDeclarations(prop.declarations ?? []);
+				return (declarations ??= getDeclarations(prop.declarations ?? []));
 			},
 			getTypeObject() {
 				return subtype;
@@ -187,7 +194,7 @@ export function createSchemaResolvers(
 			description: ts.displayPartsToString(expose.getDocumentationComment(typeChecker)),
 			tags: getJsDocTags(expose),
 			get schema() {
-				return schema ??= resolveSchema(subtype);
+				return (schema ??= resolveSchema(subtype));
 			},
 			get declarations() {
 				if (deprecatedOptions.noDeclarations) {
@@ -201,7 +208,7 @@ export function createSchemaResolvers(
 				}
 			},
 			getDeclarations() {
-				return declarations ??= getDeclarations(expose.declarations ?? []);
+				return (declarations ??= getDeclarations(expose.declarations ?? []));
 			},
 			getTypeObject() {
 				return subtype;
@@ -221,13 +228,13 @@ export function createSchemaResolvers(
 			subtype = typeChecker.getTypeOfSymbol(symbol);
 			if ((call.parameters[1]!.valueDeclaration as any)?.dotDotDotToken) {
 				subtypeStr = getFullyQualifiedName(subtype);
-				getSchema = () => typeChecker.getTypeArguments(subtype! as ts.TypeReference).map(resolveSchema);
-			}
-			else {
+				getSchema = () =>
+					typeChecker.getTypeArguments(subtype! as ts.TypeReference).map(resolveSchema);
+			} else {
 				subtypeStr = '[';
 				for (let i = 1; i < call.parameters.length; i++) {
-					subtypeStr += getFullyQualifiedName(typeChecker.getTypeOfSymbol(call.parameters[i]!))
-						+ ', ';
+					subtypeStr +=
+						getFullyQualifiedName(typeChecker.getTypeOfSymbol(call.parameters[i]!)) + ', ';
 				}
 				subtypeStr = subtypeStr.slice(0, -2) + ']';
 				getSchema = () => {
@@ -247,7 +254,7 @@ export function createSchemaResolvers(
 			type: subtypeStr,
 			signature: typeChecker.signatureToString(call),
 			get schema() {
-				return schema ??= getSchema();
+				return (schema ??= getSchema());
 			},
 			get declarations() {
 				if (deprecatedOptions.noDeclarations) {
@@ -261,7 +268,7 @@ export function createSchemaResolvers(
 				}
 			},
 			getDeclarations() {
-				return declarations ??= call.declaration ? getDeclarations([call.declaration]) : [];
+				return (declarations ??= call.declaration ? getDeclarations([call.declaration]) : []);
 			},
 			getTypeObject() {
 				return subtype;
@@ -275,13 +282,13 @@ export function createSchemaResolvers(
 			kind: 'event',
 			type: typeChecker.signatureToString(signature),
 			get schema() {
-				return schema ??= signature.parameters.length
+				return (schema ??= signature.parameters.length
 					? typeChecker
-						.getTypeArguments(
-							typeChecker.getTypeOfSymbol(signature.parameters[0]!) as ts.TypeReference,
-						)
-						.map(resolveSchema)
-					: undefined;
+							.getTypeArguments(
+								typeChecker.getTypeOfSymbol(signature.parameters[0]!) as ts.TypeReference,
+							)
+							.map(resolveSchema)
+					: undefined);
 			},
 		};
 	}
@@ -300,35 +307,38 @@ export function createSchemaResolvers(
 				kind: 'enum',
 				type,
 				get schema() {
-					return schema ??= subtype.types.map(resolveSchema);
+					return (schema ??= subtype.types.map(resolveSchema));
 				},
 			};
-		}
-		else if (typeChecker.isArrayLikeType(subtype)) {
+		} else if (typeChecker.isArrayLikeType(subtype)) {
 			let schema: PropertyMetaSchema[] | undefined;
 			return {
 				kind: 'array',
 				type,
 				get schema() {
-					return schema ??= typeChecker.getTypeArguments(subtype as ts.TypeReference).map(resolveSchema);
+					return (schema ??= typeChecker
+						.getTypeArguments(subtype as ts.TypeReference)
+						.map(resolveSchema));
 				},
 			};
-		}
-		else if (
-			subtype.getCallSignatures().length === 0
-			&& (subtype.isClassOrInterface() || subtype.isIntersection()
-				|| (subtype as ts.ObjectType).objectFlags & ts.ObjectFlags.Anonymous)
+		} else if (
+			subtype.getCallSignatures().length === 0 &&
+			(subtype.isClassOrInterface() ||
+				subtype.isIntersection() ||
+				(subtype as ts.ObjectType).objectFlags & ts.ObjectFlags.Anonymous)
 		) {
 			let schema: Record<string, PropertyMeta> | undefined;
 			return {
 				kind: 'object',
 				type,
 				get schema() {
-					return schema ??= subtype.getProperties().map(resolveNestedProperties).reduce(reducer, {});
+					return (schema ??= subtype
+						.getProperties()
+						.map(resolveNestedProperties)
+						.reduce(reducer, {}));
 				},
 			};
-		}
-		else if (subtype.getCallSignatures().length === 1) {
+		} else if (subtype.getCallSignatures().length === 1) {
 			return resolveCallbackSchema(subtype.getCallSignatures()[0]!);
 		}
 
@@ -346,13 +356,15 @@ export function createSchemaResolvers(
 		return str;
 	}
 	function getDeclarations(declaration: ts.Declaration[]) {
-		return declaration.map(getDeclaration).filter(d => !!d);
+		return declaration.map(getDeclaration).filter((d) => !!d);
 	}
 	function getDeclaration(declaration: ts.Declaration): Declaration | undefined {
 		const fileName = declaration.getSourceFile().fileName;
 		const sourceScript = getSourceScript(fileName);
 		if (sourceScript?.generated) {
-			const script = sourceScript.generated.languagePlugin.typescript?.getServiceScript(sourceScript.generated.root);
+			const script = sourceScript.generated.languagePlugin.typescript?.getServiceScript(
+				sourceScript.generated.root,
+			);
 			if (script) {
 				for (const [sourceScript, map] of language.maps.forEach(script.code)) {
 					for (const [start] of map.toSourceLocation(declaration.getStart())) {

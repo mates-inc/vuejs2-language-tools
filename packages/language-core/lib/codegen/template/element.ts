@@ -3,7 +3,13 @@ import { camelize, capitalize } from '@vue/shared';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
 import type { Code } from '../../types';
-import { getElementTagOffsets, getNodeText, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
+import {
+	getElementTagOffsets,
+	getNodeText,
+	getSlotsPropertyName,
+	hyphenateTag,
+	normalizeAttributeValue,
+} from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import * as names from '../names';
@@ -34,14 +40,13 @@ export function* generateComponent(
 
 	if (tag.includes('.')) {
 		isExpression = true;
-	}
-	else if (tag === 'component') {
+	} else if (tag === 'component') {
 		for (const prop of node.props) {
 			if (
-				prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-				&& prop.name === 'bind'
-				&& prop.arg?.loc.source === 'is'
-				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+				prop.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+				prop.name === 'bind' &&
+				prop.arg?.loc.source === 'is' &&
+				prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
 				isIsShorthand = prop.arg.loc.end.offset === prop.exp.loc.end.offset;
 				if (isIsShorthand) {
@@ -51,7 +56,7 @@ export function* generateComponent(
 				tag = prop.exp.content;
 				startTagOffset = prop.exp.loc.start.offset;
 				endTagOffset = undefined;
-				props = props.filter(p => p !== prop);
+				props = props.filter((p) => p !== prop);
 				break;
 			}
 		}
@@ -65,9 +70,7 @@ export function* generateComponent(
 			options,
 			ctx,
 			options.template,
-			isIsShorthand
-				? codeFeatures.withoutHighlightAndCompletion
-				: codeFeatures.all,
+			isIsShorthand ? codeFeatures.withoutHighlightAndCompletion : codeFeatures.all,
 			tag,
 			startTagOffset,
 			`(`,
@@ -87,26 +90,16 @@ export function* generateComponent(
 			);
 		}
 		yield `${endOfLine}`;
-	}
-	else {
-		const originalNames = new Set([
-			capitalize(camelize(tag)),
-			camelize(tag),
-			tag,
-		]);
-		const matchedSetupConst = [...originalNames].find(name => options.setupConsts.has(name));
+	} else {
+		const originalNames = new Set([capitalize(camelize(tag)), camelize(tag), tag]);
+		const matchedSetupConst = [...originalNames].find((name) => options.setupConsts.has(name));
 		if (matchedSetupConst) {
 			// navigation & auto import support
 			yield `const ${componentVar} = `;
-			yield* generateCamelized(
-				matchedSetupConst[0]! + tag.slice(1),
-				'template',
-				startTagOffset,
-				{
-					...codeFeatures.withoutHighlightAndCompletion,
-					...codeFeatures.importCompletionOnly,
-				},
-			);
+			yield* generateCamelized(matchedSetupConst[0]! + tag.slice(1), 'template', startTagOffset, {
+				...codeFeatures.withoutHighlightAndCompletion,
+				...codeFeatures.importCompletionOnly,
+			});
 			if (endTagOffset !== undefined) {
 				yield ` || `;
 				yield* generateCamelized(
@@ -117,26 +110,28 @@ export function* generateComponent(
 				);
 			}
 			yield endOfLine;
-		}
-		else {
+		} else {
 			yield `let ${componentVar}!: __VLS_WithComponent<'${tag}', __VLS_LocalComponents, __VLS_GlobalComponents`;
-			yield originalNames.has(options.componentName)
-				? `, typeof ${names._export}`
-				: `, void`;
+			if (originalNames.has(options.componentName)) {
+				yield `, `;
+				if (ctx.generatedTypes.has(names.Slots)) {
+					yield `typeof ${names._export} & (new () => { ${getSlotsPropertyName(options.vueCompilerOptions.target)}: ${names.Slots} })`;
+				} else {
+					yield `typeof ${names._export}`;
+				}
+			} else {
+				yield `, void`;
+			}
 			for (const name of originalNames) {
 				yield `, '${name}'`;
 			}
 			yield `>[`;
-			yield* generateStringLiteralKey(
-				tag,
-				startTagOffset,
-				{
-					...codeFeatures.semanticWithoutHighlight,
-					...options.vueCompilerOptions.checkUnknownComponents
-						? codeFeatures.verification
-						: codeFeatures.doNotReportTs2339AndTs2551,
-				},
-			);
+			yield* generateStringLiteralKey(tag, startTagOffset, {
+				...codeFeatures.semanticWithoutHighlight,
+				...(options.vueCompilerOptions.checkUnknownComponents
+					? codeFeatures.verification
+					: codeFeatures.doNotReportTs2339AndTs2551),
+			});
 			yield `]${endOfLine}`;
 
 			if (identifierRegex.test(camelize(tag))) {
@@ -145,19 +140,34 @@ export function* generateComponent(
 				yield* generateCamelized(tag, 'template', startTagOffset, codeFeatures.navigation);
 				if (tag[0] !== tag[0]!.toUpperCase()) {
 					yield ` | typeof ${names.components}.`;
-					yield* generateCamelized(capitalize(tag), 'template', startTagOffset, codeFeatures.navigation);
+					yield* generateCamelized(
+						capitalize(tag),
+						'template',
+						startTagOffset,
+						codeFeatures.navigation,
+					);
 				}
 				if (endTagOffset !== undefined) {
 					yield ` | typeof ${names.components}.`;
 					yield* generateCamelized(tag, 'template', endTagOffset, codeFeatures.navigation);
 					if (tag[0] !== tag[0]!.toUpperCase()) {
 						yield ` | typeof ${names.components}.`;
-						yield* generateCamelized(capitalize(tag), 'template', endTagOffset, codeFeatures.navigation);
+						yield* generateCamelized(
+							capitalize(tag),
+							'template',
+							endTagOffset,
+							codeFeatures.navigation,
+						);
 					}
 				}
 				yield `} */${newLine}`;
 				// auto import support
-				yield* generateCamelized(tag, 'template', startTagOffset, codeFeatures.importCompletionOnly);
+				yield* generateCamelized(
+					tag,
+					'template',
+					startTagOffset,
+					codeFeatures.importCompletionOnly,
+				);
 				yield endOfLine;
 			}
 		}
@@ -178,19 +188,21 @@ function* generateComponentBody(
 	let isCtxVarUsed = false;
 	let isPropsVarUsed = false;
 
-	const getCtxVar = () => (isCtxVarUsed = true, ctxVar);
-	const getPropsVar = () => (isPropsVarUsed = true, propsVar);
+	const getCtxVar = () => ((isCtxVarUsed = true), ctxVar);
+	const getPropsVar = () => ((isPropsVarUsed = true), propsVar);
 	ctx.components.push(getCtxVar);
 
 	const failGeneratedExpressions: FailGeneratedExpression[] = [];
-	const propCodes = [...generateElementProps(
-		options,
-		ctx,
-		node,
-		props,
-		options.vueCompilerOptions.checkUnknownProps,
-		failGeneratedExpressions,
-	)];
+	const propCodes = [
+		...generateElementProps(
+			options,
+			ctx,
+			node,
+			props,
+			options.vueCompilerOptions.checkUnknownProps,
+			failGeneratedExpressions,
+		),
+	];
 	const functionalVar = ctx.getInternalVariable();
 	const vNodeVar = ctx.getInternalVariable();
 	const ctxVar = ctx.getInternalVariable();
@@ -198,13 +210,19 @@ function* generateComponentBody(
 
 	yield `// @ts-ignore${newLine}`;
 	yield `const ${functionalVar} = ${
-		options.vueCompilerOptions.checkUnknownProps ? '__VLS_asFunctionalComponent0' : '__VLS_asFunctionalComponent1'
+		options.vueCompilerOptions.checkUnknownProps
+			? '__VLS_asFunctionalComponent0'
+			: '__VLS_asFunctionalComponent1'
 	}(${componentVar}, new ${componentVar}({${newLine}`;
 	yield toString(propCodes);
 	yield `}))${endOfLine}`;
 
 	yield `const `;
-	const token = yield* startBoundary('template', node.loc.start.offset, codeFeatures.doNotReportTs6133);
+	const token = yield* startBoundary(
+		'template',
+		node.loc.start.offset,
+		codeFeatures.doNotReportTs6133,
+	);
 	yield vNodeVar;
 	yield endBoundary(token, node.loc.end.offset);
 	yield ` = ${functionalVar}`;
@@ -227,19 +245,13 @@ function* generateComponentBody(
 	yield `, ...__VLS_functionalComponentArgsRest(${functionalVar}))${endOfLine}`;
 
 	yield* generateFailedExpressions(options, ctx, failGeneratedExpressions);
-	yield* generateElementEvents(
-		options,
-		ctx,
-		node,
-		componentVar,
-		getCtxVar,
-		getPropsVar,
-	);
+	yield* generateElementEvents(options, ctx, node, componentVar, getCtxVar, getPropsVar);
 	yield* generateElementDirectives(options, ctx, node);
 
 	const templateRef = getTemplateRef(node);
-	const isRootNode = ctx.singleRootNodes.has(node)
-		&& !options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(tag));
+	const isRootNode =
+		ctx.singleRootNodes.has(node) &&
+		!options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(tag));
 
 	if (templateRef || isRootNode) {
 		const componentInstanceVar = ctx.getInternalVariable();
@@ -264,9 +276,9 @@ function* generateComponentBody(
 
 	yield* generateStyleScopedClassReferences(options, node);
 
-	const slotDir = node.props.find(p => p.type === CompilerDOM.NodeTypes.DIRECTIVE && p.name === 'slot') as
-		| CompilerDOM.DirectiveNode
-		| undefined;
+	const slotDir = node.props.find(
+		(p) => p.type === CompilerDOM.NodeTypes.DIRECTIVE && p.name === 'slot',
+	) as CompilerDOM.DirectiveNode | undefined;
 	if (slotDir || node.children.length) {
 		yield* generateVSlot(options, ctx, node, slotDir, getCtxVar());
 	}
@@ -289,7 +301,9 @@ export function* generateElement(
 	const failedPropExps: FailGeneratedExpression[] = [];
 
 	yield `${
-		options.vueCompilerOptions.checkUnknownProps ? `__VLS_asFunctionalElement0` : `__VLS_asFunctionalElement1`
+		options.vueCompilerOptions.checkUnknownProps
+			? `__VLS_asFunctionalElement0`
+			: `__VLS_asFunctionalElement1`
 	}(${names.intrinsics}`;
 	yield* generatePropertyAccess(
 		options,
@@ -355,21 +369,16 @@ function* generateStyleScopedClassReferences(
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
 	for (const prop of node.props) {
-		if (
-			prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
-			&& prop.name === 'class'
-			&& prop.value
-		) {
+		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'class' && prop.value) {
 			const [text, start] = normalizeAttributeValue(prop.value);
 			for (const [className, offset] of forEachClassName(text)) {
 				yield* generateStyleScopedClassReference(template, className, start + offset);
 			}
-		}
-		else if (
-			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-			&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-			&& prop.arg.content === 'class'
+		} else if (
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+			prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION &&
+			prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION &&
+			prop.arg.content === 'class'
 		) {
 			const content = '(' + prop.exp.content + ')';
 			const startOffset = prop.exp.loc.start.offset - 1;
@@ -377,21 +386,16 @@ function* generateStyleScopedClassReferences(
 			const literals: ts.StringLiteralLike[] = [];
 
 			for (const node of forEachNode(ts, ast)) {
-				if (
-					!ts.isExpressionStatement(node)
-					|| !ts.isParenthesizedExpression(node.expression)
-				) {
+				if (!ts.isExpressionStatement(node) || !ts.isParenthesizedExpression(node.expression)) {
 					continue;
 				}
 				const { expression } = node.expression;
 
 				if (ts.isStringLiteralLike(expression)) {
 					literals.push(expression);
-				}
-				else if (ts.isArrayLiteralExpression(expression)) {
+				} else if (ts.isArrayLiteralExpression(expression)) {
 					yield* walkArrayLiteral(expression);
-				}
-				else if (ts.isObjectLiteralExpression(expression)) {
+				} else if (ts.isObjectLiteralExpression(expression)) {
 					yield* walkObjectLiteral(expression);
 				}
 			}
@@ -408,8 +412,7 @@ function* generateStyleScopedClassReferences(
 				for (const element of elements) {
 					if (ts.isStringLiteralLike(element)) {
 						literals.push(element);
-					}
-					else if (ts.isObjectLiteralExpression(element)) {
+					} else if (ts.isObjectLiteralExpression(element)) {
 						yield* walkObjectLiteral(element);
 					}
 				}
@@ -422,21 +425,26 @@ function* generateStyleScopedClassReferences(
 						const { name } = property;
 						if (ts.isIdentifier(name)) {
 							const text = getNodeText(ts, name, ast);
-							yield* generateStyleScopedClassReference(template, text, name.end - text.length + startOffset);
-						}
-						else if (ts.isStringLiteral(name)) {
+							yield* generateStyleScopedClassReference(
+								template,
+								text,
+								name.end - text.length + startOffset,
+							);
+						} else if (ts.isStringLiteral(name)) {
 							literals.push(name);
-						}
-						else if (ts.isComputedPropertyName(name)) {
+						} else if (ts.isComputedPropertyName(name)) {
 							const { expression } = name;
 							if (ts.isStringLiteralLike(expression)) {
 								literals.push(expression);
 							}
 						}
-					}
-					else if (ts.isShorthandPropertyAssignment(property)) {
+					} else if (ts.isShorthandPropertyAssignment(property)) {
 						const text = getNodeText(ts, property.name, ast);
-						yield* generateStyleScopedClassReference(template, text, property.name.end - text.length + startOffset);
+						yield* generateStyleScopedClassReference(
+							template,
+							text,
+							property.name.end - text.length + startOffset,
+						);
 					}
 				}
 			}
@@ -474,11 +482,7 @@ function* generateFailedExpressions(
 
 function getTemplateRef(node: CompilerDOM.ElementNode) {
 	for (const prop of node.props) {
-		if (
-			prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
-			&& prop.name === 'ref'
-			&& prop.value
-		) {
+		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'ref' && prop.value) {
 			return normalizeAttributeValue(prop.value);
 		}
 	}
@@ -489,12 +493,14 @@ function hasVBindAttrs(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ) {
-	return options.vueCompilerOptions.fallthroughAttributes && (
-		(options.inheritAttrs && ctx.singleRootNodes.has(node))
-		|| node.props.some(prop =>
-			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-			&& prop.name === 'bind'
-			&& prop.exp?.loc.source === '$attrs'
-		)
+	return (
+		options.vueCompilerOptions.fallthroughAttributes &&
+		((options.inheritAttrs && ctx.singleRootNodes.has(node)) ||
+			node.props.some(
+				(prop) =>
+					prop.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+					prop.name === 'bind' &&
+					prop.exp?.loc.source === '$attrs',
+			))
 	);
 }

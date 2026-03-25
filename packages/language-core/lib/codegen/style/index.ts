@@ -29,10 +29,7 @@ function generate(options: StyleCodegenOptions) {
 	return { ...ctx, codes };
 }
 
-function* generateWorker(
-	options: StyleCodegenOptions,
-	ctx: TemplateCodegenContext,
-) {
+function* generateWorker(options: StyleCodegenOptions, ctx: TemplateCodegenContext) {
 	const endScope = ctx.startScope();
 	ctx.declare(...options.setupConsts);
 	yield* generateStyleScopedClasses(options);

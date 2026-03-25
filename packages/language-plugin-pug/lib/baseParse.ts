@@ -9,13 +9,15 @@ export function baseParse(pugCode: string) {
 	const fileName = 'file.pug';
 	const pugTextDocument = TextDocument.create('file:///file.pug', 'pug', 0, pugCode);
 	const codes: Segment<any>[] = [];
-	let error: {
-		code: string;
-		msg: string;
-		line: number;
-		column: number;
-		filename: string;
-	} | undefined;
+	let error:
+		| {
+				code: string;
+				msg: string;
+				line: number;
+				column: number;
+				filename: string;
+		  }
+		| undefined;
 	let emptyLineEnds: ReturnType<typeof collectEmptyLineEnds> = [];
 	let attrsBlocks: ReturnType<typeof collectAttrsBlocks>;
 	let ast: Node | undefined;
@@ -29,13 +31,8 @@ export function baseParse(pugCode: string) {
 
 		visitNode(ast, undefined, undefined);
 
-		codes.push([
-			'',
-			undefined,
-			pugCode.trimEnd().length,
-		]);
-	}
-	catch (e) {
+		codes.push(['', undefined, pugCode.trimEnd().length]);
+	} catch (e) {
 		const _error = e as NonNullable<typeof error>;
 		error = {
 			..._error,
@@ -58,20 +55,14 @@ export function baseParse(pugCode: string) {
 			for (let i = 0; i < node.nodes.length; i++) {
 				visitNode(node.nodes[i]!, node.nodes[i + 1], node);
 			}
-		}
-		else if (node.type === 'Mixin') {
+		} else if (node.type === 'Mixin') {
 			if (node.block) {
 				visitNode(node.block, undefined, node);
 			}
-		}
-		else if (node.type === 'Tag') {
+		} else if (node.type === 'Tag') {
 			const pugTagRange = getDocRange(node.line, node.column, node.name.length);
 
-			codes.push([
-				'',
-				undefined,
-				pugTagRange.start,
-			]);
+			codes.push(['', undefined, pugTagRange.start]);
 
 			const selfClosing = node.block.nodes.length === 0;
 			addStartTag(node, selfClosing);
@@ -79,79 +70,47 @@ export function baseParse(pugCode: string) {
 				visitNode(node.block, next, parent);
 				addEndTag(node, next, parent);
 			}
-			codes.push([
-				'',
-				undefined,
-				pugTagRange.start,
-			]);
-		}
-		else if (node.type === 'Text') {
-			codes.push([
-				node.val,
-				undefined,
-				getDocOffset(node.line, node.column),
-			]);
+			codes.push(['', undefined, pugTagRange.start]);
+		} else if (node.type === 'Text') {
+			codes.push([node.val, undefined, getDocOffset(node.line, node.column)]);
 		}
 	}
 
 	function addStartTag(node: TagNode, selfClosing: boolean) {
-		codes.push([
-			'',
-			undefined,
-			getDocOffset(node.line, node.column),
-		]);
+		codes.push(['', undefined, getDocOffset(node.line, node.column)]);
 		codes.push('<');
 		const tagRange = getDocRange(node.line, node.column, node.name.length);
 		if (pugCode.substring(tagRange.start, tagRange.end) === node.name) {
-			codes.push([
-				node.name,
-				undefined,
-				tagRange.start,
-			]);
-		}
-		else {
+			codes.push([node.name, undefined, tagRange.start]);
+		} else {
 			codes.push(node.name);
 		}
 
-		for (const attr of node.attrs.filter(attr => !attr.mustEscape)) {
+		for (const attr of node.attrs.filter((attr) => !attr.mustEscape)) {
 			codes.push(' ');
 			if (attr.name === 'class' || attr.name === 'id') {
 				const offset = getDocOffset(attr.line, attr.column);
 				for (const char of attr.name) {
-					codes.push([
-						char,
-						undefined,
-						offset,
-					]);
+					codes.push([char, undefined, offset]);
 				}
-			}
-			else {
+			} else {
 				codes.push(attr.name);
 			}
 			if (typeof attr.val !== 'boolean') {
 				codes.push('=');
-				codes.push([
-					attr.val,
-					undefined,
-					getDocOffset(attr.line, attr.column),
-				]);
+				codes.push([attr.val, undefined, getDocOffset(attr.line, attr.column)]);
 			}
 		}
 
 		const attrsBlock = attrsBlocks.get(getDocOffset(node.line, node.column)); // support attr auto-complete in spaces
 		if (attrsBlock) {
 			codes.push(' ');
-			codes.push([
-				attrsBlock.text,
-				undefined,
-				attrsBlock.offset,
-			]);
+			codes.push([attrsBlock.text, undefined, attrsBlock.offset]);
 		}
 
 		if (selfClosing) {
 			codes.push(' />');
-		}
-		else {
+		} else {
 			codes.push('>');
 		}
 	}
@@ -161,20 +120,14 @@ export function baseParse(pugCode: string) {
 		if (next) {
 			if (next.type === 'Block') {
 				nextStart = getDocOffset(next.line, 1);
-			}
-			else {
+			} else {
 				nextStart = getDocOffset(next.line, next.column);
 			}
-		}
-		else if (!parent) {
+		} else if (!parent) {
 			nextStart = pugCode.length;
 		}
 		if (nextStart !== undefined) {
-			codes.push([
-				'',
-				undefined,
-				nextStart,
-			]);
+			codes.push(['', undefined, nextStart]);
 		}
 		codes.push(`</${node.name}>`);
 	}
@@ -212,10 +165,10 @@ export function baseParse(pugCode: string) {
 					const prevToken = tokens[j]!;
 
 					if (
-						prevToken.type === 'newline'
-						|| prevToken.type === 'indent'
-						|| prevToken.type === 'outdent'
-						|| prevToken.type === ':'
+						prevToken.type === 'newline' ||
+						prevToken.type === 'indent' ||
+						prevToken.type === 'outdent' ||
+						prevToken.type === ':'
 					) {
 						break;
 					}
@@ -245,11 +198,9 @@ export function baseParse(pugCode: string) {
 								const innerContent = valText.slice(1, -1);
 								if (!innerContent.includes('"')) {
 									valText = `"${innerContent}"`;
-								}
-								else if (!innerContent.includes("'")) {
+								} else if (!innerContent.includes("'")) {
 									valText = `'${innerContent}'`;
-								}
-								else {
+								} else {
 									// Both quote types present: convert inner single quotes to double quotes
 									// This allows using single quotes as the outer delimiter
 									// JavaScript accepts both 'str' and "str" for string literals
@@ -258,12 +209,10 @@ export function baseParse(pugCode: string) {
 							}
 							valText = valText.replace(/ \\\n/g, '//\n');
 							text += attrText.substring(0, attrText.lastIndexOf(attrToken.val)) + valText;
-						}
-						else {
+						} else {
 							text += attrText;
 						}
-					}
-					else if (attrToken.type === 'end-attributes') {
+					} else if (attrToken.type === 'end-attributes') {
 						blocks.set(getDocOffset(tagStart.loc.start.line, tagStart.loc.start.column), {
 							offset: getDocOffset(token.loc.end.line, token.loc.end.column),
 							text,
@@ -275,10 +224,12 @@ export function baseParse(pugCode: string) {
 				}
 
 				function addPrevSpace(currentToken: pugLex.Token) {
-					text += pugCode.substring(
-						getDocOffset(prevToken.loc.end.line, prevToken.loc.end.column),
-						getDocOffset(currentToken.loc.start.line, currentToken.loc.start.column),
-					).replace(/,/g, '\n');
+					text += pugCode
+						.substring(
+							getDocOffset(prevToken.loc.end.line, prevToken.loc.end.column),
+							getDocOffset(currentToken.loc.start.line, currentToken.loc.start.column),
+						)
+						.replace(/,/g, '\n');
 				}
 			}
 		}

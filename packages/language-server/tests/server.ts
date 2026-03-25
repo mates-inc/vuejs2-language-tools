@@ -1,5 +1,9 @@
 import { launchServer } from '@typescript/server-harness';
-import { ConfigurationRequest, PublishDiagnosticsNotification, type TextDocument } from '@volar/language-server';
+import {
+	ConfigurationRequest,
+	PublishDiagnosticsNotification,
+	type TextDocument,
+} from '@volar/language-server';
 import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
 import * as path from 'node:path';
@@ -31,7 +35,7 @@ export async function getLanguageServer(): Promise<{
 			],
 		);
 
-		tsserver.on('exit', code => console.log(code ? `Exited with code ${code}` : `Terminated`));
+		tsserver.on('exit', (code) => console.log(code ? `Exited with code ${code}` : `Terminated`));
 		// tsserver.on('event', e => console.log(e));
 
 		serverHandle = startLanguageServer(require.resolve('../index.js'), testWorkspacePath);
@@ -45,14 +49,16 @@ export async function getLanguageServer(): Promise<{
 			});
 		});
 		serverHandle.connection.onNotification('tsserver/request', ([id, command, args]) => {
-			tsserver.message({
-				seq: seq++,
-				command: command,
-				arguments: args,
-			}).then(
-				res => serverHandle!.connection.sendNotification('tsserver/response', [id, res?.body]),
-				() => serverHandle!.connection.sendNotification('tsserver/response', [id, undefined]),
-			);
+			tsserver
+				.message({
+					seq: seq++,
+					command: command,
+					arguments: args,
+				})
+				.then(
+					(res) => serverHandle!.connection.sendNotification('tsserver/response', [id, res?.body]),
+					() => serverHandle!.connection.sendNotification('tsserver/response', [id, undefined]),
+				);
 		});
 
 		await serverHandle.initialize(
@@ -92,7 +98,7 @@ export async function getLanguageServer(): Promise<{
 			}
 			return await serverHandle!.openInMemoryDocument(uri, languageId, content);
 		},
-		close: async uri => {
+		close: async (uri) => {
 			if (uri.startsWith('file://')) {
 				const res = await tsserver.message({
 					seq: seq++,

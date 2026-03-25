@@ -25,12 +25,15 @@ export function getElementAttrs(
 		return [];
 	}
 
-	return checker.getTypeOfSymbol(elementType).getProperties().map(c => ({
-		name: c.name,
-		type: checker.typeToString(
-			checker.getTypeOfSymbolAtLocation(c, sourceFile),
-			elements.node,
-			ts.TypeFormatFlags.NoTruncation,
-		),
-	}));
+	return checker
+		.getTypeOfSymbol(elementType)
+		.getProperties()
+		.map((c) => ({
+			name: c.name,
+			type: checker.typeToString(
+				checker.getTypeOfSymbolAtLocation(c, sourceFile),
+				elements.node,
+				ts.TypeFormatFlags.NoTruncation,
+			),
+		}));
 }

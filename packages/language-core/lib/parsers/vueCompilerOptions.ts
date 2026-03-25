@@ -4,17 +4,16 @@ const syntaxReg = /^\s*@(?<key>.+?)\s+(?<value>.+?)\s*$/m;
 
 export function parseVueCompilerOptions(comments: string[]): RawVueCompilerOptions | undefined {
 	const entries = comments
-		.map(text => {
+		.map((text) => {
 			try {
 				const match = text.match(syntaxReg);
 				if (match) {
 					const { key, value } = match.groups ?? {};
 					return [key, JSON.parse(value!)] as const;
 				}
-			}
-			catch {}
+			} catch {}
 		})
-		.filter(item => !!item);
+		.filter((item) => !!item);
 
 	if (entries.length) {
 		return Object.fromEntries(entries);

@@ -1,5 +1,5 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.js';
 
@@ -122,8 +122,9 @@ async function requestDocumentLinks(fileName: string, languageId: string, conten
 	expect(documentLinks!.length).greaterThan(0);
 
 	for (const documentLink of documentLinks!) {
-		documentLink.target = 'file://${testWorkspacePath}'
-			+ documentLink.target!.slice(URI.file(testWorkspacePath).toString().length);
+		documentLink.target =
+			'file://${testWorkspacePath}' +
+			documentLink.target!.slice(URI.file(testWorkspacePath).toString().length);
 	}
 
 	return documentLinks!;
@@ -133,7 +134,7 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
+	if (openedDocuments.every((d) => d.uri !== document.uri)) {
 		openedDocuments.push(document);
 	}
 	return document;

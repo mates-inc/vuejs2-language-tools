@@ -1,4 +1,8 @@
-import type { LanguageServicePlugin, LanguageServicePluginInstance, TextDocument } from '@volar/language-service';
+import type {
+	LanguageServicePlugin,
+	LanguageServicePluginInstance,
+	TextDocument,
+} from '@volar/language-service';
 import { URI } from 'vscode-uri';
 
 export function create(): LanguageServicePlugin {
@@ -34,17 +38,23 @@ export function create(): LanguageServicePlugin {
 				const [, embeddedCodeId] = decoded;
 
 				if (embeddedCodeId === 'script_raw' || embeddedCodeId === 'scriptsetup_raw') {
-					return await context.env.getConfiguration<boolean>?.('vue.format.script.enabled') === false;
+					return (
+						(await context.env.getConfiguration<boolean>?.('vue.format.script.enabled')) === false
+					);
 				}
 				if (embeddedCodeId.startsWith('style_')) {
-					return await context.env.getConfiguration<boolean>?.('vue.format.style.enabled') === false;
+					return (
+						(await context.env.getConfiguration<boolean>?.('vue.format.style.enabled')) === false
+					);
 				}
 				if (
-					embeddedCodeId === 'template'
-					|| embeddedCodeId.startsWith('template_inline_ts_')
-					|| embeddedCodeId === 'root_tags'
+					embeddedCodeId === 'template' ||
+					embeddedCodeId.startsWith('template_inline_ts_') ||
+					embeddedCodeId === 'root_tags'
 				) {
-					return await context.env.getConfiguration<boolean>?.('vue.format.template.enabled') === false;
+					return (
+						(await context.env.getConfiguration<boolean>?.('vue.format.template.enabled')) === false
+					);
 				}
 
 				return false;

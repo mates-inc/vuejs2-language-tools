@@ -35,7 +35,7 @@ export function create(
 					let sourceOffset: number | undefined;
 
 					const { sfc } = info.root;
-					const scriptBlocks = [sfc.script, sfc.scriptSetup].filter(block => !!block);
+					const scriptBlocks = [sfc.script, sfc.scriptSetup].filter((block) => !!block);
 					const map = context.language.maps.get(info.code, info.script);
 
 					if (!scriptBlocks.length) {
@@ -71,65 +71,77 @@ export function create(
 
 const charReg = /\w/;
 
-function isCharacterTyping(document: TextDocument, change: { text: string; rangeOffset: number; rangeLength: number }) {
+function isCharacterTyping(
+	document: TextDocument,
+	change: { text: string; rangeOffset: number; rangeLength: number },
+) {
 	const lastCharacter = change.text[change.text.length - 1];
-	const nextCharacter = document.getText().slice(
-		change.rangeOffset + change.text.length,
-		change.rangeOffset + change.text.length + 1,
-	);
-	if (lastCharacter === undefined) { // delete text
+	const nextCharacter = document
+		.getText()
+		.slice(change.rangeOffset + change.text.length, change.rangeOffset + change.text.length + 1);
+	if (lastCharacter === undefined) {
+		// delete text
 		return false;
 	}
-	if (change.text.includes('\n')) { // multi-line change
+	if (change.text.includes('\n')) {
+		// multi-line change
 		return false;
 	}
 	return charReg.test(lastCharacter) && !charReg.test(nextCharacter);
 }
 
-function shouldSkip(ts: typeof import('typescript'), node: ts.Node, pos: number, allowAccessDotValue: boolean) {
-	if (ts.isVariableDeclaration(node) && pos >= node.name.getFullStart() && pos <= node.name.getEnd()) {
-		return true;
-	}
-	else if (
-		ts.isFunctionDeclaration(node) && node.name && pos >= node.name.getFullStart() && pos <= node.name.getEnd()
+function shouldSkip(
+	ts: typeof import('typescript'),
+	node: ts.Node,
+	pos: number,
+	allowAccessDotValue: boolean,
+) {
+	if (
+		ts.isVariableDeclaration(node) &&
+		pos >= node.name.getFullStart() &&
+		pos <= node.name.getEnd()
 	) {
 		return true;
-	}
-	else if (ts.isParameter(node) && pos >= node.name.getFullStart() && pos <= node.name.getEnd()) {
-		return true;
-	}
-	else if (ts.isPropertyAssignment(node) && pos >= node.name.getFullStart() && pos <= node.name.getEnd()) {
-		return true;
-	}
-	else if (ts.isShorthandPropertyAssignment(node)) {
-		return true;
-	}
-	else if (ts.isImportDeclaration(node)) {
-		return true;
-	}
-	else if (ts.isLiteralTypeNode(node)) {
-		return true;
-	}
-	else if (ts.isTypeReferenceNode(node)) {
-		return true;
-	}
-	else if (
-		!allowAccessDotValue && ts.isPropertyAccessExpression(node) && node.expression.end === pos
-		&& node.name.text === 'value'
+	} else if (
+		ts.isFunctionDeclaration(node) &&
+		node.name &&
+		pos >= node.name.getFullStart() &&
+		pos <= node.name.getEnd()
 	) {
 		return true;
-	}
-	else if (
-		ts.isCallExpression(node)
-		&& ts.isIdentifier(node.expression)
-		&& isWatchOrUseFunction(node.expression.text)
-		&& isTopLevelArgOrArrayTopLevelItemItem(ts, node, pos)
+	} else if (ts.isParameter(node) && pos >= node.name.getFullStart() && pos <= node.name.getEnd()) {
+		return true;
+	} else if (
+		ts.isPropertyAssignment(node) &&
+		pos >= node.name.getFullStart() &&
+		pos <= node.name.getEnd()
 	) {
 		return true;
-	}
-	else {
+	} else if (ts.isShorthandPropertyAssignment(node)) {
+		return true;
+	} else if (ts.isImportDeclaration(node)) {
+		return true;
+	} else if (ts.isLiteralTypeNode(node)) {
+		return true;
+	} else if (ts.isTypeReferenceNode(node)) {
+		return true;
+	} else if (
+		!allowAccessDotValue &&
+		ts.isPropertyAccessExpression(node) &&
+		node.expression.end === pos &&
+		node.name.text === 'value'
+	) {
+		return true;
+	} else if (
+		ts.isCallExpression(node) &&
+		ts.isIdentifier(node.expression) &&
+		isWatchOrUseFunction(node.expression.text) &&
+		isTopLevelArgOrArrayTopLevelItemItem(ts, node, pos)
+	) {
+		return true;
+	} else {
 		let _shouldSkip = false;
-		node.forEachChild(node => {
+		node.forEachChild((node) => {
 			if (_shouldSkip) {
 				return;
 			}
@@ -144,14 +156,20 @@ function shouldSkip(ts: typeof import('typescript'), node: ts.Node, pos: number,
 }
 
 function isWatchOrUseFunction(fnName: string) {
-	return fnName === 'watch'
-		|| fnName === 'unref'
-		|| fnName === 'triggerRef'
-		|| fnName === 'isRef'
-		|| hyphenateAttr(fnName).startsWith('use-');
+	return (
+		fnName === 'watch' ||
+		fnName === 'unref' ||
+		fnName === 'triggerRef' ||
+		fnName === 'isRef' ||
+		hyphenateAttr(fnName).startsWith('use-')
+	);
 }
 
-function isTopLevelArgOrArrayTopLevelItemItem(ts: typeof import('typescript'), node: ts.CallExpression, pos: number) {
+function isTopLevelArgOrArrayTopLevelItemItem(
+	ts: typeof import('typescript'),
+	node: ts.CallExpression,
+	pos: number,
+) {
 	for (const arg of node.arguments) {
 		if (pos >= arg.getFullStart() && pos <= arg.getEnd()) {
 			if (ts.isIdentifier(arg)) {

@@ -4,7 +4,7 @@ import { defineConfig } from 'rolldown';
 
 export default defineConfig({
 	input: {
-		'extension': './src/extension.ts',
+		extension: './src/extension.ts',
 		'reactivity-analysis-plugin': './src/reactivityAnalysisPlugin.ts',
 		'language-server': './node_modules/@vue/language-server/index.ts',
 		'typescript-plugin': './node_modules/@vue/typescript-plugin/index.ts',

@@ -30,13 +30,12 @@ function* generateTemplateCtx(
 	const emitTypes: string[] = [];
 	const propTypes: string[] = [];
 
-	if (vueCompilerOptions.petiteVueExtensions.some(ext => fileName.endsWith(ext))) {
+	if (vueCompilerOptions.petiteVueExtensions.some((ext) => fileName.endsWith(ext))) {
 		exps.push([`globalThis`]);
 	}
 	if (selfType) {
 		exps.push([`{} as InstanceType<__VLS_PickNotAny<typeof ${selfType}, new () => {}>>`]);
-	}
-	else {
+	} else {
 		exps.push([`{} as import('${vueCompilerOptions.lib}').ComponentPublicInstance`]);
 	}
 	if (templateAndStyleTypes.has(names.StyleModules)) {

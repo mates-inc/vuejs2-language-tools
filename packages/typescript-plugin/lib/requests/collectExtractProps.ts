@@ -25,27 +25,28 @@ export function collectExtractProps(
 	const result = new Map<string, ExtractPropsInfo>();
 	const sourceFile = program.getSourceFile(virtualCode.fileName)!;
 	const checker = program.getTypeChecker();
-	const serviceScript = sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
-	const maps = serviceScript ? [...language.maps.forEach(serviceScript.code)].map(([, map]) => map) : [];
+	const serviceScript =
+		sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+	const maps = serviceScript
+		? [...language.maps.forEach(serviceScript.code)].map(([, map]) => map)
+		: [];
 	const { sfc } = virtualCode;
 
 	sourceFile.forEachChild(function visit(node) {
 		if (
-			ts.isPropertyAccessExpression(node)
-			&& ts.isIdentifier(node.expression)
-			&& node.expression.text === names.ctx
-			&& ts.isIdentifier(node.name)
+			ts.isPropertyAccessExpression(node) &&
+			ts.isIdentifier(node.expression) &&
+			node.expression.text === names.ctx &&
+			ts.isIdentifier(node.name)
 		) {
 			const { name } = node;
 			for (const map of maps) {
 				let mapped = false;
-				for (
-					const source of map.toSourceLocation(name.getEnd() - leadingOffset)
-				) {
+				for (const source of map.toSourceLocation(name.getEnd() - leadingOffset)) {
 					if (
-						source[0] >= sfc.template!.startTagEnd + templateCodeRange[0]
-						&& source[0] <= sfc.template!.startTagEnd + templateCodeRange[1]
-						&& isSemanticTokensEnabled(source[1].data)
+						source[0] >= sfc.template!.startTagEnd + templateCodeRange[0] &&
+						source[0] <= sfc.template!.startTagEnd + templateCodeRange[1] &&
+						isSemanticTokensEnabled(source[1].data)
 					) {
 						mapped = true;
 						if (!result.has(name.text)) {
@@ -57,7 +58,8 @@ export function collectExtractProps(
 								model: false,
 							});
 						}
-						const isModel = ts.isPostfixUnaryExpression(node.parent) || ts.isBinaryExpression(node.parent);
+						const isModel =
+							ts.isPostfixUnaryExpression(node.parent) || ts.isBinaryExpression(node.parent);
 						if (isModel) {
 							result.get(name.text)!.model = true;
 						}

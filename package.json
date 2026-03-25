@@ -1,28 +1,26 @@
 {
 	"private": true,
+	"type": "module",
 	"packageManager": "pnpm@10.25.0",
 	"scripts": {
 		"build": "tsgo -b",
+		"prebuild:vsix": "vp run build",
+		"build:vsix": "vp run --filter ./extensions/vscode pack",
 		"watch": "tsgo -b -w",
-		"test": "npm run build && vitest run",
-		"test:grammar": "vitest run extensions/vscode/tests/grammar.spec.ts",
-		"format": "dprint fmt",
-		"lint": "tsslint --project {tsconfig.json,packages/*/tsconfig.json,extensions/*/tsconfig.json}",
-		"lint:fix": "npm run lint -- --fix"
+		"check": "vp run fmt:check && vp run lint",
+		"fmt": "vp fmt . --write",
+		"fmt:check": "vp fmt . --check",
+		"lint": "vp lint .",
+		"lint:fix": "vp lint . --fix",
+		"pretest": "vp run build",
+		"test": "vp test run",
+		"test:grammar": "vp test run extensions/vscode/tests/grammar.spec.ts",
+		"gen-ext-meta": "vp run --filter ./extensions/vscode gen-ext-meta",
+		"verify": "vp run check && vp run test"
 	},
 	"devDependencies": {
-		"@tsslint/cli": "latest",
-		"@tsslint/compat-eslint": "latest",
-		"@tsslint/config": "latest",
-		"@typescript-eslint/eslint-plugin": "latest",
 		"@typescript/native-preview": "latest",
-		"dprint": "latest",
 		"typescript": "latest",
-		"vitest": "latest"
-	},
-	"pnpm": {
-		"overrides": {
-			"vite": "beta"
-		}
+		"vite-plus": "latest"
 	}
 }

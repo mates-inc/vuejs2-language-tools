@@ -30,7 +30,7 @@ export function startServer(ts: typeof import('typescript')) {
 		tsserverRequestHandlers.delete(id);
 	});
 
-	connection.onInitialize(params => {
+	connection.onInitialize((params) => {
 		const tsconfigProjects = createUriMap<LanguageService>();
 		const file2ProjectInfo = new Map<string, Promise<ts.server.protocol.ProjectInfo | null>>();
 
@@ -76,7 +76,7 @@ export function startServer(ts: typeof import('typescript')) {
 							return languageService;
 						}
 					}
-					return simpleLanguageService ??= createProjectLanguageService(server, undefined);
+					return (simpleLanguageService ??= createProjectLanguageService(server, undefined));
 				},
 				getExistingLanguageServices() {
 					const projects = [...tsconfigProjects.values()];
@@ -134,24 +134,18 @@ export function startServer(ts: typeof import('typescript')) {
 					return sendTsServerRequest('_vue:resolveModuleName', args);
 				},
 				getDocumentHighlights(fileName, position) {
-					return sendTsServerRequest(
-						'_vue:documentHighlights-full',
-						{
-							file: fileName,
-							...{ position } as unknown as { line: number; offset: number },
-							filesToSearch: [fileName],
-						} satisfies ts.server.protocol.DocumentHighlightsRequestArgs,
-					);
+					return sendTsServerRequest('_vue:documentHighlights-full', {
+						file: fileName,
+						...({ position } as unknown as { line: number; offset: number }),
+						filesToSearch: [fileName],
+					} satisfies ts.server.protocol.DocumentHighlightsRequestArgs);
 				},
 				getEncodedSemanticClassifications(fileName, span) {
-					return sendTsServerRequest(
-						'_vue:encodedSemanticClassifications-full',
-						{
-							file: fileName,
-							...span,
-							format: ts.SemanticClassificationFormat.TwentyTwenty,
-						} satisfies ts.server.protocol.EncodedSemanticClassificationsRequestArgs,
-					);
+					return sendTsServerRequest('_vue:encodedSemanticClassifications-full', {
+						file: fileName,
+						...span,
+						format: ts.SemanticClassificationFormat.TwentyTwenty,
+					} satisfies ts.server.protocol.EncodedSemanticClassificationsRequestArgs);
 				},
 				async getQuickInfoAtPosition(fileName, { line, character }) {
 					const result = await sendTsServerRequest<ts.server.protocol.QuickInfoResponseBody>(
@@ -176,7 +170,7 @@ export function startServer(ts: typeof import('typescript')) {
 		return result;
 
 		async function sendTsServerRequest<T>(command: string, args: any): Promise<T | null> {
-			return await new Promise<T | null>(resolve => {
+			return await new Promise<T | null>((resolve) => {
 				const requestId = ++tsserverRequestId;
 				tsserverRequestHandlers.set(requestId, resolve);
 				connection.sendNotification('tsserver/request', [requestId, command, args]);
@@ -184,28 +178,25 @@ export function startServer(ts: typeof import('typescript')) {
 		}
 
 		function createProjectLanguageService(server: LanguageServer, tsconfig: string | undefined) {
-			const commonLine = tsconfig && !ts.server.isInferredProjectName(tsconfig)
-				? createParsedCommandLine(ts, ts.sys, tsconfig)
-				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
+			const commonLine =
+				tsconfig && !ts.server.isInferredProjectName(tsconfig)
+					? createParsedCommandLine(ts, ts.sys, tsconfig)
+					: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
 			const language = createLanguage<URI>(
 				[
 					{
-						getLanguageId: uri => server.documents.get(uri)?.languageId,
+						getLanguageId: (uri) => server.documents.get(uri)?.languageId,
 					},
-					createVueLanguagePlugin(
-						ts,
-						commonLine.options,
-						commonLine.vueOptions,
-						uri => uri.fsPath.replace(/\\/g, '/'),
+					createVueLanguagePlugin(ts, commonLine.options, commonLine.vueOptions, (uri) =>
+						uri.fsPath.replace(/\\/g, '/'),
 					),
 				],
 				createUriMap(),
-				uri => {
+				(uri) => {
 					const document = server.documents.get(uri);
 					if (document) {
 						language.scripts.set(uri, document.getSnapshot(), document.languageId);
-					}
-					else {
+					} else {
 						language.scripts.delete(uri);
 					}
 				},

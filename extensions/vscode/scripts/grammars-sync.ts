@@ -65,7 +65,7 @@ async function processItem(dirPath: string, item: LockItem, update: boolean): Pr
 	if (checksum !== expected) {
 		throw new Error(
 			`Checksum mismatch for ${item.file}. Expected ${expected}, got ${checksum}.
-Please run "pnpm test:prepare -u" to update the lock hash.`,
+Please run "vp run test:grammar -- -u" to update the lock hash.`,
 		);
 	}
 
@@ -82,33 +82,31 @@ const lockPath = path.resolve(dirPath, '_lock.json');
 const update = !fs.existsSync(lockPath);
 const lock: LockItem[] = update
 	? [
-		{
-			'file': 'css.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json',
-		},
-		{
-			'file': 'html.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json',
-		},
-		{
-			'file': 'javascript.tmLanguage.json',
-			'url':
-				'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json',
-		},
-		{
-			'file': 'scss.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
-		},
-		{
-			'file': 'typescript.tmLanguage.json',
-			'url':
-				'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json',
-		},
-	]
+			{
+				file: 'css.tmLanguage.json',
+				url: 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json',
+			},
+			{
+				file: 'html.tmLanguage.json',
+				url: 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json',
+			},
+			{
+				file: 'javascript.tmLanguage.json',
+				url: 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json',
+			},
+			{
+				file: 'scss.tmLanguage.json',
+				url: 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
+			},
+			{
+				file: 'typescript.tmLanguage.json',
+				url: 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json',
+			},
+		]
 	: JSON.parse(await readFile(lockPath, 'utf8'));
 if (!Array.isArray(lock)) {
 	throw new Error('_lock.json must contain an array of lock items.');
 }
-await Promise.all(lock.map(item => processItem(dirPath, item, update)));
+await Promise.all(lock.map((item) => processItem(dirPath, item, update)));
 await mkdir(dirPath, { recursive: true });
 await writeFile(lockPath, JSON.stringify(lock, null, '\t') + '\n', 'utf8');

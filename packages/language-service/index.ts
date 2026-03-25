@@ -53,7 +53,7 @@ export function createVueLanguageServicePlugins(
 		createEmmetPlugin({
 			mappedLanguages: {
 				'vue-root-tags': 'html',
-				'postcss': 'scss',
+				postcss: 'scss',
 			},
 		}),
 

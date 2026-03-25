@@ -1,4 +1,9 @@
-import { useActiveTextEditor, useDocumentText, useVisibleTextEditors, watch } from 'reactive-vscode';
+import {
+	useActiveTextEditor,
+	useDocumentText,
+	useVisibleTextEditors,
+	watch,
+} from 'reactive-vscode';
 import * as vscode from 'vscode';
 import { config } from './config';
 
@@ -21,7 +26,7 @@ export function activate(selector: vscode.DocumentSelector) {
 		updateDecorations(editor);
 	}
 
-	watch(activeTextEditor, editor => {
+	watch(activeTextEditor, (editor) => {
 		if (editor) {
 			updateDecorations(editor);
 		}
@@ -35,11 +40,14 @@ export function activate(selector: vscode.DocumentSelector) {
 		}
 	});
 
-	watch(() => config.editor.templateInterpolationDecorators, () => {
-		for (const editor of visibleTextEditors.value) {
-			updateDecorations(editor);
-		}
-	});
+	watch(
+		() => config.editor.templateInterpolationDecorators,
+		() => {
+			for (const editor of visibleTextEditors.value) {
+				updateDecorations(editor);
+			}
+		},
+	);
 
 	async function updateDecorations(editor: vscode.TextEditor) {
 		if (!vscode.languages.match(selector, editor.document)) {
@@ -51,9 +59,10 @@ export function activate(selector: vscode.DocumentSelector) {
 		}
 		try {
 			const result = await vscode.commands.executeCommand<
-				{
-					body?: [number, number][];
-				} | undefined
+				| {
+						body?: [number, number][];
+				  }
+				| undefined
 			>(
 				'typescript.tsserverRequest',
 				'_vue:getInterpolationRanges',
@@ -62,15 +71,15 @@ export function activate(selector: vscode.DocumentSelector) {
 			);
 			editor.setDecorations(
 				decorationType,
-				(result?.body ?? []).map(range =>
-					new vscode.Range(
-						editor.document.positionAt(range[0]),
-						editor.document.positionAt(range[1]),
-					)
+				(result?.body ?? []).map(
+					(range) =>
+						new vscode.Range(
+							editor.document.positionAt(range[0]),
+							editor.document.positionAt(range[1]),
+						),
 				),
 			);
-		}
-		catch {
+		} catch {
 			editor.setDecorations(decorationType, []);
 		}
 	}

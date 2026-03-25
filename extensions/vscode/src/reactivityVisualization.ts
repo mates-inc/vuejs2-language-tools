@@ -1,5 +1,10 @@
 import type { Analyzer } from 'laplacenoma';
-import { useActiveTextEditor, useTextEditorSelection, useVisibleTextEditors, watch } from 'reactive-vscode';
+import {
+	useActiveTextEditor,
+	useTextEditorSelection,
+	useVisibleTextEditors,
+	watch,
+} from 'reactive-vscode';
 import type * as ts from 'typescript';
 import * as vscode from 'vscode';
 import { config } from './config';
@@ -37,7 +42,7 @@ export function activate(selector: vscode.DocumentSelector) {
 		updateDecorations(editor);
 	}
 
-	watch(activeTextEditor, editor => {
+	watch(activeTextEditor, (editor) => {
 		if (editor) {
 			updateDecorations(editor);
 		}
@@ -47,10 +52,7 @@ export function activate(selector: vscode.DocumentSelector) {
 		const editor = activeTextEditor.value;
 		if (editor) {
 			clearTimeout(timeout);
-			timeout = setTimeout(
-				() => updateDecorations(editor),
-				getUpdateInterval(editor.document),
-			);
+			timeout = setTimeout(() => updateDecorations(editor), getUpdateInterval(editor.document));
 		}
 	});
 
@@ -69,11 +71,11 @@ export function activate(selector: vscode.DocumentSelector) {
 			return;
 		}
 		if (
-			!vscode.languages.match(selector, document)
-			&& document.languageId !== 'typescript'
-			&& document.languageId !== 'javascript'
-			&& document.languageId !== 'typescriptreact'
-			&& document.languageId !== 'javascriptreact'
+			!vscode.languages.match(selector, document) &&
+			document.languageId !== 'typescript' &&
+			document.languageId !== 'javascript' &&
+			document.languageId !== 'typescriptreact' &&
+			document.languageId !== 'javascriptreact'
 		) {
 			return;
 		}
@@ -85,16 +87,14 @@ export function activate(selector: vscode.DocumentSelector) {
 
 		try {
 			const result = await vscode.commands.executeCommand<
-				{
-					body?: ReturnType<Analyzer['analyze']> | undefined;
-				} | undefined
+				| {
+						body?: ReturnType<Analyzer['analyze']> | undefined;
+				  }
+				| undefined
 			>(
 				'typescript.tsserverRequest',
 				'_vue:getReactivityAnalysis',
-				[
-					document.uri.fsPath.replace(/\\/g, '/'),
-					document.offsetAt(editor.selection.active),
-				],
+				[document.uri.fsPath.replace(/\\/g, '/'), document.offsetAt(editor.selection.active)],
 				{ isAsync: true, lowPriority: true },
 			);
 			editor.setDecorations(
@@ -105,8 +105,7 @@ export function activate(selector: vscode.DocumentSelector) {
 				dependentDecorations,
 				getFlatRanges(document, result?.body?.dependentRanges ?? []),
 			);
-		}
-		catch {
+		} catch {
 			editor.setDecorations(dependencyDecorations, []);
 			editor.setDecorations(dependentDecorations, []);
 		}
@@ -115,13 +114,14 @@ export function activate(selector: vscode.DocumentSelector) {
 
 function getFlatRanges(document: vscode.TextDocument, ranges: ts.TextRange[]) {
 	const documentRanges = ranges
-		.map(range =>
-			new vscode.Range(
-				document.positionAt(range.pos).line,
-				0,
-				document.positionAt(range.end).line,
-				0,
-			)
+		.map(
+			(range) =>
+				new vscode.Range(
+					document.positionAt(range.pos).line,
+					0,
+					document.positionAt(range.end).line,
+					0,
+				),
 		)
 		.sort((a, b) => a.start.compareTo(b.start));
 
@@ -132,8 +132,7 @@ function getFlatRanges(document: vscode.TextDocument, ranges: ts.TextRange[]) {
 		if (prev.end.compareTo(curr.start) >= 0) {
 			if (curr.end.compareTo(prev.end) <= 0) {
 				documentRanges.splice(i, 1);
-			}
-			else {
+			} else {
 				documentRanges.splice(i - 1, 2, new vscode.Range(prev.start, curr.end));
 			}
 			i--;

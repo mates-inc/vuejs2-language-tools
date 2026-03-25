@@ -5,6 +5,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import { createPlugins } from './plugins';
 import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } from './types';
+import * as CompilerVue2 from './utils/vue2TemplateCompiler';
 import { VueVirtualCode } from './virtualCode';
 
 const fileRegistries: Record<string, Map<string, VueVirtualCode>> = {};
@@ -15,19 +16,20 @@ function getVueFileRegistry(
 	plugins: VueLanguagePluginReturn[],
 ) {
 	const key = JSON.stringify([
-		...plugins.map(plugin => plugin.name)
-			.filter(name => typeof name === 'string')
+		...plugins
+			.map((plugin) => plugin.name)
+			.filter((name) => typeof name === 'string')
 			.sort(),
 		...Object.keys(vueCompilerOptions)
-			.filter(key => key !== 'plugins')
+			.filter((key) => key !== 'plugins')
 			.sort()
-			.map(key => [key, vueCompilerOptions[key as keyof VueCompilerOptions]]),
-		...[...new Set(plugins.flatMap(plugin => plugin.requiredCompilerOptions ?? []))]
+			.map((key) => [key, vueCompilerOptions[key as keyof VueCompilerOptions]]),
+		...[...new Set(plugins.flatMap((plugin) => plugin.requiredCompilerOptions ?? []))]
 			.sort()
-			.map(key => [key, compilerOptions[key as keyof ts.CompilerOptions]]),
+			.map((key) => [key, compilerOptions[key as keyof ts.CompilerOptions]]),
 	]);
 
-	return fileRegistries[key] ??= new Map();
+	return (fileRegistries[key] ??= new Map());
 }
 
 export function createVueLanguagePlugin<T>(
@@ -38,7 +40,13 @@ export function createVueLanguagePlugin<T>(
 ): LanguagePlugin<T, VueVirtualCode> {
 	const pluginContext: Parameters<VueLanguagePlugin>[0] = {
 		modules: {
-			'@vue/compiler-dom': CompilerDOM,
+			'@vue/compiler-dom':
+				vueCompilerOptions.target < 3
+					? {
+							...CompilerDOM,
+							compile: CompilerVue2.compile,
+						}
+					: CompilerDOM,
 			typescript: ts,
 		},
 		compilerOptions,
@@ -60,13 +68,12 @@ export function createVueLanguagePlugin<T>(
 		},
 		createVirtualCode(scriptId, languageId, snapshot) {
 			const fileName = asFileName(scriptId);
-			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
+			if (plugins.some((plugin) => plugin.isValidFile?.(fileName, languageId))) {
 				const code = fileRegistry.get(String(scriptId));
 				if (code) {
 					code.update(snapshot);
 					return code;
-				}
-				else {
+				} else {
 					const code = new VueVirtualCode(
 						fileName,
 						languageId,
@@ -88,12 +95,13 @@ export function createVueLanguagePlugin<T>(
 			fileRegistry.delete(String(scriptId));
 		},
 		typescript: {
-			extraFileExtensions: getAllExtensions(vueCompilerOptions)
-				.map<ts.FileExtensionInfo>(ext => ({
+			extraFileExtensions: getAllExtensions(vueCompilerOptions).map<ts.FileExtensionInfo>(
+				(ext) => ({
 					extension: ext.slice(1),
 					isMixedContent: true,
 					scriptKind: 7 satisfies ts.ScriptKind.Deferred,
-				})),
+				}),
+			),
 			getServiceScript(root) {
 				for (const code of forEachEmbeddedCode(root)) {
 					if (/script_(js|jsx|ts|tsx)/.test(code.id)) {
@@ -101,13 +109,14 @@ export function createVueLanguagePlugin<T>(
 						return {
 							code,
 							extension: '.' + lang,
-							scriptKind: lang === 'js'
-								? ts.ScriptKind.JS
-								: lang === 'jsx'
-								? ts.ScriptKind.JSX
-								: lang === 'tsx'
-								? ts.ScriptKind.TSX
-								: ts.ScriptKind.TS,
+							scriptKind:
+								lang === 'js'
+									? ts.ScriptKind.JS
+									: lang === 'jsx'
+										? ts.ScriptKind.JSX
+										: lang === 'tsx'
+											? ts.ScriptKind.TSX
+											: ts.ScriptKind.TS,
 						};
 					}
 				}
@@ -118,10 +127,10 @@ export function createVueLanguagePlugin<T>(
 
 export function getAllExtensions(options: VueCompilerOptions) {
 	return [
-		...new Set(([
-			'extensions',
-			'vitePressExtensions',
-			'petiteVueExtensions',
-		] as const).flatMap(key => options[key])),
+		...new Set(
+			(['extensions', 'vitePressExtensions', 'petiteVueExtensions'] as const).flatMap(
+				(key) => options[key],
+			),
+		),
 	];
 }

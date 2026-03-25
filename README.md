@@ -1,155 +1,93 @@
-# Vue Language Tools
+# vuejs2-language-tools
 
-<p>
-  <a href="https://marketplace.visualstudio.com/items?itemName=Vue.volar"><img src="https://img.shields.io/visual-studio-marketplace/v/Vue.volar?labelColor=18181B&color=1584FC" alt="Version"></a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=Vue.volar"><img src="https://img.shields.io/visual-studio-marketplace/i/Vue.volar?labelColor=18181B&color=1584FC" alt="Downloads"></a>
-  <a href="https://github.com/vuejs/language-tools/blob/master/LICENSE"><img src="https://img.shields.io/github/license/vuejs/language-tools.svg?labelColor=18181B&color=1584FC" alt="License"></a>
-</p>
+`vuejs/language-tools` をベースに、@mates-inc が Vue 2 サポートを社内向けに復活させている fork です。
 
-> ⚡ Vue language toolset with native TypeScript performance based-on [Volar.js](https://volarjs.dev/)
+## 方針
 
-💬 **#language-tools** on our [Discord Server](https://discord.gg/vue)
+- 通常は `vuejs/language-tools` の公式版を使ってください。この fork は公式の代替ではありません。
+- Vue 2 はすでに EOL です。EOL を過ぎたプロジェクトのメンテナンスを継続することは、エコシステムにとって一種の "汚染" であり、積極的に褒められる行為ではありません。
+- このリポジトリは、その前提を理解したうえで、@mates-inc 社内に塩漬けで残っている Vue 2 プロジェクトを最低限運用し続けるためだけに、軽くメンテしているものです。
+- 新規開発や社外配布のための fork ではありません。
+- VS Code Marketplace には公開しません。利用者が clone して VSIX を作り、ローカルインストールする前提です。
+- `vuejs/language-tools` と周辺エコシステムをここまでメンテナンスしてくれているすべての方々に感謝します。この fork はその営みに乗っかって社内負債を最低限しのぐための限定運用です。
 
-## Quick Start
+## 含まれるもの
 
-### For VSCode Users
+- Vue 2 向けに調整した VS Code 拡張
+- `vue-tsc`
+- `@vue/language-server`
+- `@vue/typescript-plugin`
 
-Install the [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) extension to get full Vue language support.
+## サポート範囲
 
-### Command-Line Type Checking
+- 主対象は Vue 2.7 系です
+- Vue 2.0 - 2.6 系も `vueCompilerOptions.target: 2` で best effort で扱います
+- upstream の Vue 3 向け新機能を積極的に追いかけることは、この fork の目的ではありません
+
+## VS Code へのインストール
+
+事前に `vp` と `code` コマンドを使えるようにしてください。
 
 ```bash
-npm install vue-tsc typescript --save-dev
+git clone https://github.com/mates-inc/vuejs2-language-tools.git
+cd vuejs2-language-tools
+vp install
+vp run build:vsix
+code --install-extension ./dist/vue2-language-tools.vsix --force
 ```
 
-```json
-{
-  "scripts": {
-    "type-check": "vue-tsc --noEmit"
-  }
-}
+公式の Vue 拡張 (`Vue.volar`) を同時に有効化すると競合しやすいため、Vue 2 プロジェクトでは無効化またはアンインストールを推奨します。
+
+```bash
+code --uninstall-extension Vue.volar
 ```
 
-## Packages
+`code` コマンドが無い場合は、VS Code の Command Palette から `Shell Command: Install 'code' command in PATH` を実行してください。
 
-### For End Users
+## `tsconfig.json` の例
 
-| Package | Description |
-| :--- | :--- |
-| [Vue (Official)](./extensions/vscode) | Vue, Vitepress, petite-vue language support extension for VSCode |
-| [vue-tsc](./packages/tsc) | Type-check and dts build command line tool |
-
-### For Editor Integration
-
-| Package | Description |
-| :--- | :--- |
-| [@vue/language-server](./packages/language-server) | The language server itself |
-| [@vue/language-service](./packages/language-service) | Language service plugin collection |
-| [@vue/typescript-plugin](./packages/typescript-plugin) | TypeScript language service plugin |
-
-### Core Module
-
-| Package | Description |
-| :--- | :--- |
-| [@vue/language-core](./packages/language-core) | SFC parsing and virtual code generation |
-
-### Helper Tools
-
-| Package | Description |
-| :--- | :--- |
-| [vue-component-meta](./packages/component-meta) | Component props, events, slots types information extract tool |
-| [vue-component-type-helpers](./packages/component-type-helpers) | Component type helper utilities |
-| [@vue/language-plugin-pug](./packages/language-plugin-pug) | Pug template support |
-
-## Community Integration
-
-[yaegassy/coc-volar](https://github.com/yaegassy/coc-volar) \
-*Vue language client for coc.nvim*
-
-[neovim/nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) \
-*Vue language server configuration for Neovim*, check documentation [here](https://github.com/vuejs/language-tools/wiki/Neovim) to set it up.
-
-[mattn/vim-lsp-settings](https://github.com/mattn/vim-lsp-settings) \
-*Vue language server auto configuration for vim-lsp*
-
-[sublimelsp/LSP-volar](https://github.com/sublimelsp/LSP-volar) \
-*Vue language client for Sublime*
-
-[kabiaa/atom-ide-volar](https://github.com/kabiaa/atom-ide-volar) \
-*Vue language client for Atom*
-
-[emacs-lsp/lsp-mode](https://github.com/emacs-lsp/lsp-mode) ([jadestrong/lsp-volar](https://github.com/jadestrong/lsp-volar)) \
-*Vue language client for Emacs*
-
-[tommasongr/nova-vue](https://github.com/tommasongr/nova-vue) \
-*Vue language client for Nova*
-
-[xiaoxin-sky/lapce-vue](https://github.com/xiaoxin-sky/lapce-vue) \
-*Vue language client for Lapce*
-
-[Kingwl/monaco-volar](https://github.com/Kingwl/monaco-volar) \
-*Vue language support for Monaco on Browser*
-
-[WebStorm](https://www.jetbrains.com/webstorm/) \
-*Built-in integration for `@vue/language-server`*
-
-[Eclipse WildWebDeveloper](https://github.com/eclipse-wildwebdeveloper/wildwebdeveloper) \
-*Vue language server configuration for Eclipse*
-
-<!-- Editor link: https://www.mermaidchart.com/app/projects/c62d8944-0e06-47f0-a8de-f89a7378490f/diagrams/91fd02c0-5c91-4f72-a8b4-7af21b7c4d86/version/v0.1/edit -->
-<a href="https://www.mermaidchart.com/raw/91fd02c0-5c91-4f72-a8b4-7af21b7c4d86?theme=light&version=v0.1&format=svg">
-	<img src="https://www.mermaidchart.com/raw/91fd02c0-5c91-4f72-a8b4-7af21b7c4d86?theme=light&version=v0.1&format=svg"/>
-</a>
-
-## `vueCompilerOptions`
-
-Configure Vue compiler options in `tsconfig.json`:
+Vue 2.7 を使うプロジェクトでは、明示的に `target: 2.7` を指定することを推奨します。
 
 ```jsonc
 {
-  "compilerOptions": { /* ... */ },
+  "compilerOptions": {
+    "types": ["vue"]
+  },
   "vueCompilerOptions": {
-    "target": 3.5,
-    "strictTemplates": true
+    "target": 2.7
   }
 }
 ```
 
-For detailed options, please refer to the [@vue/language-core](./packages/language-core) documentation.
+Vue 2.0 - 2.6 系では次のようにします。
 
-## Contribution Guide
-
-If you want to work on the volar extension follow these commands to set up your local development environment.
-
-🔎 Note that you will need pnpm - you can download it here: https://pnpm.io/installation.
-
-```bash
-git clone https://github.com/vuejs/language-tools.git
-cd language-tools
-pnpm install
-npm run build
+```jsonc
+{
+  "vueCompilerOptions": {
+    "target": 2
+  }
+}
 ```
 
-The recommended way to develop the volar extension is to use the [Debug Tools](https://code.visualstudio.com/Docs/editor/debugging) provided by VSCode.
+`target: "auto"` でも動きますが、legacy プロジェクトでは `node_modules` の状態に引っ張られないよう、明示指定のほうが安全です。
 
-Alternatively, you can run one of the scripts defined in the [package.json](https://github.com/vuejs/language-tools/blob/master/package.json) file.
+## 開発
 
-❗ You should always use the debug launch configs or package.json scripts defined in the root of the project.
+```bash
+vp install
+vp run build
+vp run check
+vp run test
+```
 
-Additional info for contributing to open source projects can be found here: https://docs.github.com/en/get-started/quickstart/contributing-to-projects
+VSIX の作成だけ行いたい場合は次を使います。
 
-To develop with upstream Volar.js modules, you can setup a workspace with https://github.com/volarjs/workspace.
+```bash
+vp run build:vsix
+```
 
-## ❤️ Sponsors
+`vp run check` は Vite+ ベースの `fmt` と `lint` をまとめて実行する社内向けの確認コマンドです。
 
-This project is made possible thanks to our generous sponsors:
+## ライセンス
 
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.svg">
-    <img src="https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.png"/>
-  </a>
-</p>
-
-## License
-
-[MIT](./LICENSE) License
+[MIT](./LICENSE)

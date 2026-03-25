@@ -14,9 +14,9 @@ export function create(): LanguageServicePlugin {
 				provideAutoInsertSnippet(document, selection, change) {
 					if (document.languageId === 'html' || document.languageId === 'jade') {
 						if (
-							change.text === '{}'
-							&& document.getText().slice(change.rangeOffset - 1, change.rangeOffset + 3) === '{{}}'
-							&& document.offsetAt(selection) === change.rangeOffset + 1
+							change.text === '{}' &&
+							document.getText().slice(change.rangeOffset - 1, change.rangeOffset + 3) === '{{}}' &&
+							document.offsetAt(selection) === change.rangeOffset + 1
 						) {
 							return ` $0 `;
 						}

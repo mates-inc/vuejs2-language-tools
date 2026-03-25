@@ -1,4 +1,8 @@
-import { createLanguageServiceHost, resolveFileLanguageId, type TypeScriptProjectHost } from '@volar/typescript';
+import {
+	createLanguageServiceHost,
+	resolveFileLanguageId,
+	type TypeScriptProjectHost,
+} from '@volar/typescript';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import { getComponentMeta } from './componentMeta';
@@ -6,10 +10,7 @@ import type { MetaCheckerOptions } from './types';
 
 export function createCheckerBase(
 	ts: typeof import('typescript'),
-	getConfigAndFiles: () => [
-		commandLine: core.ParsedCommandLine,
-		fileNames: string[],
-	],
+	getConfigAndFiles: () => [commandLine: core.ParsedCommandLine, fileNames: string[]],
 	checkerOptions: MetaCheckerOptions,
 	rootPath: string,
 ) {
@@ -17,7 +18,7 @@ export function createCheckerBase(
 	/**
 	 * Used to lookup if a file is referenced.
 	 */
-	let fileNamesSet = new Set(fileNames.map(path => path.replace(/\\/g, '/')));
+	let fileNamesSet = new Set(fileNames.map((path) => path.replace(/\\/g, '/')));
 	let projectVersion = 0;
 
 	const projectHost: TypeScriptProjectHost = {
@@ -32,7 +33,7 @@ export function createCheckerBase(
 		ts,
 		projectHost.getCompilationSettings(),
 		vueOptions,
-		id => id,
+		(id) => id,
 	);
 	const language = core.createLanguage(
 		[
@@ -44,15 +45,14 @@ export function createCheckerBase(
 			},
 		],
 		new core.FileMap(ts.sys.useCaseSensitiveFileNames),
-		fileName => {
+		(fileName) => {
 			let snapshot = scriptSnapshots.get(fileName);
 
 			if (!scriptSnapshots.has(fileName)) {
 				const fileText = ts.sys.readFile(fileName);
 				if (fileText !== undefined) {
 					scriptSnapshots.set(fileName, ts.ScriptSnapshot.fromString(fileText));
-				}
-				else {
+				} else {
 					scriptSnapshots.set(fileName, undefined);
 				}
 			}
@@ -60,21 +60,26 @@ export function createCheckerBase(
 
 			if (snapshot) {
 				language.scripts.set(fileName, snapshot);
-			}
-			else {
+			} else {
 				language.scripts.delete(fileName);
 			}
 		},
 	);
-	const { languageServiceHost } = createLanguageServiceHost(ts, ts.sys, language, s => s, projectHost);
+	const { languageServiceHost } = createLanguageServiceHost(
+		ts,
+		ts.sys,
+		language,
+		(s) => s,
+		projectHost,
+	);
 	const tsLs = ts.createLanguageService(languageServiceHost);
 	const printer = ts.createPrinter(checkerOptions.printer);
 	const getScriptKind = languageServiceHost.getScriptKind?.bind(languageServiceHost);
 
 	if (checkerOptions.forceUseTs ?? true) {
-		languageServiceHost.getScriptKind = fileName => {
+		languageServiceHost.getScriptKind = (fileName) => {
 			const scriptKind = getScriptKind!(fileName);
-			if (vueOptions.extensions.some(ext => fileName.endsWith(ext))) {
+			if (vueOptions.extensions.some((ext) => fileName.endsWith(ext))) {
 				if (scriptKind === ts.ScriptKind.JS) {
 					return ts.ScriptKind.TS;
 				}
@@ -102,7 +107,7 @@ export function createCheckerBase(
 				checker,
 				printer,
 				language,
-				fileName => language.scripts.get(fileName),
+				(fileName) => language.scripts.get(fileName),
 				componentNode,
 				componentType,
 				checkerOptions.schema ?? false,
@@ -126,7 +131,7 @@ export function createCheckerBase(
 		},
 		reload() {
 			[{ vueOptions, options, projectReferences }, fileNames] = getConfigAndFiles();
-			fileNamesSet = new Set(fileNames.map(path => path.replace(/\\/g, '/')));
+			fileNamesSet = new Set(fileNames.map((path) => path.replace(/\\/g, '/')));
 			this.clearCache();
 		},
 		clearCache() {
@@ -152,7 +157,7 @@ export function createCheckerBase(
 
 	function getExportNames(componentPath: string) {
 		const [program, sourceFile] = getProgramAndFile(componentPath);
-		return getExports(program, sourceFile).map(e => e.getName());
+		return getExports(program, sourceFile).map((e) => e.getName());
 	}
 }
 
@@ -163,7 +168,7 @@ export function getExport(
 	exportName: string,
 ) {
 	const exports = getExports(program, sourceFile);
-	const symbol = exports.find(e => e.getName() === exportName);
+	const symbol = exports.find((e) => e.getName() === exportName);
 	if (symbol?.valueDeclaration) {
 		const decl = symbol.valueDeclaration;
 		if (ts.isExportAssignment(decl)) {

@@ -26,7 +26,10 @@ export function getImportPathForFile(
 		moduleSpecifiers: readonly string[];
 		computedWithoutCache: boolean;
 	} = (ts as any).moduleSpecifiers.getModuleSpecifiersWithCacheInfo;
-	const resolutionHost = (ts as any).createModuleSpecifierResolutionHost(program, languageServiceHost);
+	const resolutionHost = (ts as any).createModuleSpecifierResolutionHost(
+		program,
+		languageServiceHost,
+	);
 	const { moduleSpecifiers } = getModuleSpecifiersWithCacheInfo(
 		(incomingFile as any).symbol,
 		program.getTypeChecker(),

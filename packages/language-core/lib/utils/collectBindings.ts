@@ -30,16 +30,14 @@ export function collectBindingIdentifiers(
 ) {
 	if (ts.isIdentifier(node)) {
 		results.push({ id: node, isRest, initializer });
-	}
-	else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
+	} else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
 		for (const el of node.elements) {
 			if (ts.isBindingElement(el)) {
 				collectBindingIdentifiers(ts, el.name, results, !!el.dotDotDotToken, el.initializer);
 			}
 		}
-	}
-	else {
-		ts.forEachChild(node, node => collectBindingIdentifiers(ts, node, results, false));
+	} else {
+		ts.forEachChild(node, (node) => collectBindingIdentifiers(ts, node, results, false));
 	}
 	return results;
 }

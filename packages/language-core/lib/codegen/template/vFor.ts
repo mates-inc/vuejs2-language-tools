@@ -19,14 +19,13 @@ export function* generateVFor(
 
 	yield `for (const [`;
 	if (leftExpressionRange && leftExpressionText) {
-		const collectAst = getTypeScriptAST(options.typescript, options.template, `const [${leftExpressionText}]`);
+		const collectAst = getTypeScriptAST(
+			options.typescript,
+			options.template,
+			`const [${leftExpressionText}]`,
+		);
 		ctx.declare(...collectBindingNames(options.typescript, collectAst, collectAst));
-		yield [
-			leftExpressionText,
-			'template',
-			leftExpressionRange.start,
-			codeFeatures.all,
-		];
+		yield [leftExpressionText, 'template', leftExpressionRange.start, codeFeatures.all];
 	}
 	yield `] of `;
 	if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
@@ -42,8 +41,7 @@ export function* generateVFor(
 			`)`,
 		);
 		yield `!)`; // #3102
-	}
-	else {
+	} else {
 		yield `{} as any`;
 	}
 	yield `) {${newLine}`;
@@ -51,19 +49,16 @@ export function* generateVFor(
 	let isFragment = true;
 	for (const argument of node.codegenNode?.children.arguments ?? []) {
 		if (
-			argument.type === CompilerDOM.NodeTypes.JS_FUNCTION_EXPRESSION
-			&& argument.returns?.type === CompilerDOM.NodeTypes.VNODE_CALL
-			&& argument.returns.props?.type === CompilerDOM.NodeTypes.JS_OBJECT_EXPRESSION
+			argument.type === CompilerDOM.NodeTypes.JS_FUNCTION_EXPRESSION &&
+			argument.returns?.type === CompilerDOM.NodeTypes.VNODE_CALL &&
+			argument.returns.props?.type === CompilerDOM.NodeTypes.JS_OBJECT_EXPRESSION
 		) {
 			if (argument.returns.tag !== CompilerDOM.FRAGMENT) {
 				isFragment = false;
 				continue;
 			}
 			for (const prop of argument.returns.props.properties) {
-				if (
-					prop.value.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					&& !prop.value.isStatic
-				) {
+				if (prop.value.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.value.isStatic) {
 					yield* generateInterpolation(
 						options,
 						ctx,
@@ -93,17 +88,18 @@ export function* generateVFor(
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;
-	const leftExpressionRange = (value || key || index)
-		? {
-			start: (value ?? key ?? index)!.loc.start.offset,
-			end: (index ?? key ?? value)!.loc.end.offset,
-		}
-		: undefined;
+	const leftExpressionRange =
+		value || key || index
+			? {
+					start: (value ?? key ?? index)!.loc.start.offset,
+					end: (index ?? key ?? value)!.loc.end.offset,
+				}
+			: undefined;
 	const leftExpressionText = leftExpressionRange
 		? node.loc.source.slice(
-			leftExpressionRange.start - node.loc.start.offset,
-			leftExpressionRange.end - node.loc.start.offset,
-		)
+				leftExpressionRange.start - node.loc.start.offset,
+				leftExpressionRange.end - node.loc.start.offset,
+			)
 		: undefined;
 	return {
 		leftExpressionRange,

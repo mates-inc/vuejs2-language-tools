@@ -21,14 +21,11 @@ export function* generateSlotOutlet(
 	const [startTagOffset] = getElementTagOffsets(node, options.template);
 	const startTagEndOffset = startTagOffset + node.tag.length;
 	const propsVar = ctx.getInternalVariable();
-	const nameProp = node.props.find(prop => {
+	const nameProp = node.props.find((prop) => {
 		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
 			return prop.name === 'name';
 		}
-		if (
-			prop.name === 'bind'
-			&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-		) {
+		if (prop.name === 'bind' && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			return prop.arg.content === 'name';
 		}
 	});
@@ -39,33 +36,31 @@ export function* generateSlotOutlet(
 			let codes: Generator<Code> | Code[];
 			if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 				const [content, offset] = normalizeAttributeValue(nameProp.value);
-				codes = generatePropertyAccess(options, ctx, content, offset, codeFeatures.navigationAndVerification);
-			}
-			else if (
-				nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE
-				&& nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+				codes = generatePropertyAccess(
+					options,
+					ctx,
+					content,
+					offset,
+					codeFeatures.navigationAndVerification,
+				);
+			} else if (
+				nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+				nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
-				codes = [
-					`[`,
-					...generatePropExp(
-						options,
-						ctx,
-						nameProp,
-						nameProp.exp,
-					),
-					`]`,
-				];
-			}
-			else {
+				codes = [`[`, ...generatePropExp(options, ctx, nameProp, nameProp.exp), `]`];
+			} else {
 				codes = [`['default']`];
 			}
 
-			const token = yield* startBoundary('template', nameProp.loc.start.offset, codeFeatures.verification);
+			const token = yield* startBoundary(
+				'template',
+				nameProp.loc.start.offset,
+				codeFeatures.verification,
+			);
 			yield options.slotsAssignName ?? names.slots;
 			yield* codes;
 			yield endBoundary(token, nameProp.loc.end.offset);
-		}
-		else {
+		} else {
 			const token = yield* startBoundary('template', startTagOffset, codeFeatures.verification);
 			yield `${options.slotsAssignName ?? names.slots}[`;
 			const token2 = yield* startBoundary('template', startTagOffset, codeFeatures.verification);
@@ -81,39 +76,36 @@ export function* generateSlotOutlet(
 			options,
 			ctx,
 			node,
-			node.props.filter(prop => prop !== nameProp),
+			node.props.filter((prop) => prop !== nameProp),
 			true,
 		);
 		yield `}`;
 		yield endBoundary(token, startTagEndOffset);
 		yield `)${endOfLine}`;
-	}
-	else {
+	} else {
 		yield `var ${propsVar} = {${newLine}`;
 		yield* generateElementProps(
 			options,
 			ctx,
 			node,
-			node.props.filter(prop => prop !== nameProp),
+			node.props.filter((prop) => prop !== nameProp),
 			options.vueCompilerOptions.checkUnknownProps,
 		);
 		yield `}${endOfLine}`;
 
-		if (
-			nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE
-			&& nameProp.value
-		) {
+		if (nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 			ctx.slots.push({
 				name: nameProp.value.content,
-				offset: nameProp.loc.start.offset + nameProp.loc.source.indexOf(nameProp.value.content, nameProp.name.length),
+				offset:
+					nameProp.loc.start.offset +
+					nameProp.loc.source.indexOf(nameProp.value.content, nameProp.name.length),
 				tagRange: [startTagOffset, startTagOffset + node.tag.length],
 				nodeLoc: node.loc,
 				propsVar: ctx.getHoistVariable(propsVar),
 			});
-		}
-		else if (
-			nameProp?.type === CompilerDOM.NodeTypes.DIRECTIVE
-			&& nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+		} else if (
+			nameProp?.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+			nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 		) {
 			const isShortHand = nameProp.arg?.loc.start.offset === nameProp.exp.loc.start.offset;
 			if (isShortHand) {
@@ -125,9 +117,7 @@ export function* generateSlotOutlet(
 				options,
 				ctx,
 				options.template,
-				isShortHand
-					? codeFeatures.withoutHighlightAndCompletion
-					: codeFeatures.all,
+				isShortHand ? codeFeatures.withoutHighlightAndCompletion : codeFeatures.all,
 				nameProp.exp.content,
 				nameProp.exp.loc.start.offset,
 			);
@@ -136,8 +126,7 @@ export function* generateSlotOutlet(
 				expVar: ctx.getHoistVariable(expVar),
 				propsVar: ctx.getHoistVariable(propsVar),
 			});
-		}
-		else {
+		} else {
 			ctx.slots.push({
 				name: 'default',
 				tagRange: [startTagOffset, startTagEndOffset],

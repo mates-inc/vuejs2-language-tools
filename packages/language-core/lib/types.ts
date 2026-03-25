@@ -11,15 +11,15 @@ export { VueEmbeddedCode };
 
 export type RawVueCompilerOptions = Partial<Omit<VueCompilerOptions, 'target' | 'plugins'>> & {
 	strictTemplates?: boolean;
-	target?: 'auto' | 3 | 3.3 | 3.5 | 3.6 | 99 | number;
+	target?: 'auto' | 2 | 2.7 | 3 | 3.3 | 3.5 | 3.6 | 99 | number;
 	plugins?: RawPlugin[];
 };
 
 export type RawPlugin =
 	| string
-	| Record<string, any> & {
-		name: string;
-	};
+	| (Record<string, any> & {
+			name: string;
+	  });
 
 export interface VueCodeInformation extends CodeInformation {
 	__importCompletion?: boolean;
@@ -85,7 +85,7 @@ export interface VueCompilerOptions {
 export const validVersions = [2, 2.1, 2.2] as const;
 
 export interface VueLanguagePluginReturn {
-	version: typeof validVersions[number];
+	version: (typeof validVersions)[number];
 	name?: string;
 	order?: number;
 	requiredCompilerOptions?: string[];
@@ -97,16 +97,19 @@ export interface VueLanguagePluginReturn {
 		oldResult: SFCParseResult,
 		textChange: { start: number; end: number; newText: string },
 	): SFCParseResult | undefined;
-	resolveTemplateCompilerOptions?(options: CompilerDOM.CompilerOptions): CompilerDOM.CompilerOptions;
+	resolveTemplateCompilerOptions?(
+		options: CompilerDOM.CompilerOptions,
+	): CompilerDOM.CompilerOptions;
 	compileSFCScript?(lang: string, script: string): ts.SourceFile | undefined;
 	compileSFCTemplate?(
 		lang: string,
 		template: string,
 		options: CompilerDOM.CompilerOptions,
 	): CompilerDOM.CodegenResult | undefined;
-	compileSFCStyle?(lang: string, style: string):
-		| Pick<Sfc['styles'][number], 'imports' | 'bindings' | 'classNames'>
-		| undefined;
+	compileSFCStyle?(
+		lang: string,
+		style: string,
+	): Pick<Sfc['styles'][number], 'imports' | 'bindings' | 'classNames'> | undefined;
 	updateSFCTemplate?(
 		oldResult: CompilerDOM.CodegenResult,
 		textChange: { start: number; end: number; newText: string },
@@ -115,17 +118,15 @@ export interface VueLanguagePluginReturn {
 	resolveEmbeddedCode?(fileName: string, sfc: Sfc, embeddedFile: VueEmbeddedCode): void;
 }
 
-export type VueLanguagePlugin<T extends Record<string, any> = {}> = (
-	ctx: {
-		modules: {
-			typescript: typeof ts;
-			'@vue/compiler-dom': typeof CompilerDOM;
-		};
-		compilerOptions: ts.CompilerOptions;
-		vueCompilerOptions: VueCompilerOptions;
-		config: T;
-	},
-) => VueLanguagePluginReturn | VueLanguagePluginReturn[];
+export type VueLanguagePlugin<T extends Record<string, any> = {}> = (ctx: {
+	modules: {
+		typescript: typeof ts;
+		'@vue/compiler-dom': typeof CompilerDOM;
+	};
+	compilerOptions: ts.CompilerOptions;
+	vueCompilerOptions: VueCompilerOptions;
+	config: T;
+}) => VueLanguagePluginReturn | VueLanguagePluginReturn[];
 
 export interface SfcBlock {
 	name: string;
@@ -138,34 +139,36 @@ export interface SfcBlock {
 	attrs: Record<string, string | true>;
 }
 
-export type SfcBlockAttr = true | {
-	text: string;
-	offset: number;
-	quotes: boolean;
-};
+export type SfcBlockAttr =
+	| true
+	| {
+			text: string;
+			offset: number;
+			quotes: boolean;
+	  };
 
 export interface Sfc {
 	content: string;
 	comments: string[];
 	template:
-		| SfcBlock & {
-			ast: CompilerDOM.RootNode | undefined;
-			errors: CompilerDOM.CompilerError[];
-			warnings: CompilerDOM.CompilerError[];
-		}
+		| (SfcBlock & {
+				ast: CompilerDOM.RootNode | undefined;
+				errors: CompilerDOM.CompilerError[];
+				warnings: CompilerDOM.CompilerError[];
+		  })
 		| undefined;
 	script:
 		| (SfcBlock & {
-			src: SfcBlockAttr | undefined;
-			ast: ts.SourceFile;
-		})
+				src: SfcBlockAttr | undefined;
+				ast: ts.SourceFile;
+		  })
 		| undefined;
 	scriptSetup:
-		| SfcBlock & {
-			// https://github.com/vuejs/rfcs/discussions/436
-			generic: SfcBlockAttr | undefined;
-			ast: ts.SourceFile;
-		}
+		| (SfcBlock & {
+				// https://github.com/vuejs/rfcs/discussions/436
+				generic: SfcBlockAttr | undefined;
+				ast: ts.SourceFile;
+		  })
 		| undefined;
 	styles: readonly (SfcBlock & {
 		src: SfcBlockAttr | undefined;

@@ -29,35 +29,23 @@ export function* generateObjectProperty(
 				`[__VLS_tryAsConstant(`,
 				`)]`,
 			);
+		} else {
+			yield* generateInterpolation(options, ctx, options.template, features, code, offset);
 		}
-		else {
-			yield* generateInterpolation(
-				options,
-				ctx,
-				options.template,
-				features,
-				code,
-				offset,
-			);
-		}
-	}
-	else if (shouldCamelize) {
+	} else if (shouldCamelize) {
 		if (identifierRegex.test(camelize(code))) {
 			yield* generateCamelized(code, 'template', offset, features);
-		}
-		else {
+		} else {
 			const token = yield* startBoundary('template', offset, features);
 			yield `'`;
 			yield* generateCamelized(code, 'template', offset, { __combineToken: token });
 			yield `'`;
 			yield endBoundary(token, offset + code.length);
 		}
-	}
-	else {
+	} else {
 		if (identifierRegex.test(code)) {
 			yield [code, 'template', offset, features];
-		}
-		else {
+		} else {
 			yield* generateStringLiteralKey(code, offset, features);
 		}
 	}

@@ -18,7 +18,8 @@ export function getComponentDirectives(
 		return [];
 	}
 
-	return directives.type.getProperties()
+	return directives.type
+		.getProperties()
 		.map(({ name }) => name)
-		.filter(name => name.match(/^v[A-Z]/));
+		.filter((name) => name.match(/^v[A-Z]/));
 }

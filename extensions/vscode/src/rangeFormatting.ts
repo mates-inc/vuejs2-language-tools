@@ -1,7 +1,10 @@
 import type * as vscode from 'vscode';
 
 /** for test unit */
-export type FormatableTextDocument = Pick<vscode.TextDocument, 'getText' | 'offsetAt' | 'positionAt'>;
+export type FormatableTextDocument = Pick<
+	vscode.TextDocument,
+	'getText' | 'offsetAt' | 'positionAt'
+>;
 
 /** for test unit */
 export type TextEditReplace = (start: number, end: number, newText: string) => vscode.TextEdit;
@@ -34,7 +37,14 @@ export function restrictFormattingEditsToRange(
 			continue;
 		}
 
-		const trimmedEdit = getTrimmedNewText(document, selectionStart, selectionEnd, edit, editStart, editEnd);
+		const trimmedEdit = getTrimmedNewText(
+			document,
+			selectionStart,
+			selectionEnd,
+			edit,
+			editStart,
+			editEnd,
+		);
 		result.push(replace(trimmedEdit.start, trimmedEdit.end, trimmedEdit.newText));
 	}
 

@@ -1,4 +1,8 @@
-import type { InsertTextFormat, LanguageServicePlugin, WorkspaceEdit } from '@volar/language-service';
+import type {
+	InsertTextFormat,
+	LanguageServicePlugin,
+	WorkspaceEdit,
+} from '@volar/language-service';
 import { forEachEmbeddedCode } from '@vue/language-core';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
 import { posix as path } from 'path-browserify';
@@ -34,7 +38,10 @@ export function create(
 							importUri = item.value as string;
 						}
 					}
-					if (!importUri || !info.root.vueCompilerOptions.extensions.some(ext => importUri.endsWith(ext))) {
+					if (
+						!importUri ||
+						!info.root.vueCompilerOptions.extensions.some((ext) => importUri.endsWith(ext))
+					) {
 						return;
 					}
 
@@ -49,17 +56,22 @@ export function create(
 					const newName = capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
 
 					const additionalEdit: WorkspaceEdit = {};
-					const code = [...forEachEmbeddedCode(info.root)].find(code =>
-						code.id === (sfc.scriptSetup ? 'scriptsetup_raw' : 'script_raw')
+					const code = [...forEachEmbeddedCode(info.root)].find(
+						(code) => code.id === (sfc.scriptSetup ? 'scriptsetup_raw' : 'script_raw'),
 					)!;
 					const lastImportNode = getLastImportNode(ts, script.ast);
 					const incomingFileName = URI.parse(importUri).fsPath.replace(/\\/g, '/');
 
 					let importPath: string | null | undefined;
 
-					const serviceScript = info.script.generated.languagePlugin.typescript?.getServiceScript(info.root);
+					const serviceScript = info.script.generated.languagePlugin.typescript?.getServiceScript(
+						info.root,
+					);
 					if (serviceScript) {
-						const tsDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, serviceScript.code.id);
+						const tsDocumentUri = context.encodeEmbeddedDocumentUri(
+							info.script.id,
+							serviceScript.code.id,
+						);
 						const tsDocument = context.documents.get(
 							tsDocumentUri,
 							serviceScript.code.languageId,
@@ -74,30 +86,32 @@ export function create(
 					}
 
 					if (!importPath) {
-						importPath = path.relative(path.dirname(info.root.fileName), incomingFileName)
-							|| importUri.slice(importUri.lastIndexOf('/') + 1);
+						importPath =
+							path.relative(path.dirname(info.root.fileName), incomingFileName) ||
+							importUri.slice(importUri.lastIndexOf('/') + 1);
 
 						if (!importPath.startsWith('./') && !importPath.startsWith('../')) {
 							importPath = './' + importPath;
 						}
 					}
 
-					const embeddedDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, code.id).toString();
+					const embeddedDocumentUriStr = context
+						.encodeEmbeddedDocumentUri(info.script.id, code.id)
+						.toString();
 
 					additionalEdit.changes ??= {};
 					additionalEdit.changes[embeddedDocumentUriStr] = [];
 					additionalEdit.changes[embeddedDocumentUriStr].push({
 						range: lastImportNode
 							? {
-								start: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
-								end: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
-							}
+									start: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
+									end: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
+								}
 							: {
-								start: script.ast.getLineAndCharacterOfPosition(0),
-								end: script.ast.getLineAndCharacterOfPosition(0),
-							},
-						newText: `\nimport ${newName} from '${importPath}'`
-							+ (lastImportNode ? '' : '\n'),
+									start: script.ast.getLineAndCharacterOfPosition(0),
+									end: script.ast.getLineAndCharacterOfPosition(0),
+								},
+						newText: `\nimport ${newName} from '${importPath}'` + (lastImportNode ? '' : '\n'),
 					});
 
 					if (sfc.script) {

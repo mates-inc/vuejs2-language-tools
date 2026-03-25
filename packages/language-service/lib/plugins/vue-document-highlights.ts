@@ -2,9 +2,9 @@ import type { DocumentHighlightKind, LanguageServicePlugin } from '@volar/langua
 import { forEachElementNode, getElementTagOffsets } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(
-	{ getDocumentHighlights }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	getDocumentHighlights,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	return {
 		name: 'vue-document-highlights',
 		capabilities: {
@@ -45,11 +45,12 @@ export function create(
 								start: document.positionAt(textSpan.start),
 								end: document.positionAt(textSpan.start + textSpan.length),
 							},
-							kind: kind === 'reference'
-								? 2 satisfies typeof DocumentHighlightKind.Read
-								: kind === 'writtenReference'
-								? 3 satisfies typeof DocumentHighlightKind.Write
-								: 1 satisfies typeof DocumentHighlightKind.Text,
+							kind:
+								kind === 'reference'
+									? (2 satisfies typeof DocumentHighlightKind.Read)
+									: kind === 'writtenReference'
+										? (3 satisfies typeof DocumentHighlightKind.Write)
+										: (1 satisfies typeof DocumentHighlightKind.Text),
 						}));
 				},
 			};

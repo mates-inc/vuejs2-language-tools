@@ -4,14 +4,15 @@ import { endOfLine } from '../utils';
 import type { StyleCodegenOptions } from '.';
 import { generateClassProperty, generateStyleImports } from './common';
 
-export function* generateStyleScopedClasses(
-	{ vueCompilerOptions, styles }: StyleCodegenOptions,
-): Generator<Code> {
+export function* generateStyleScopedClasses({
+	vueCompilerOptions,
+	styles,
+}: StyleCodegenOptions): Generator<Code> {
 	const { resolveStyleClassNames, resolveStyleImports } = vueCompilerOptions;
 	if (!resolveStyleClassNames) {
 		return;
 	}
-	const scopedStyles = styles.filter(style => resolveStyleClassNames === true || style.scoped);
+	const scopedStyles = styles.filter((style) => resolveStyleClassNames === true || style.scoped);
 	if (!scopedStyles.length) {
 		return;
 	}
@@ -26,8 +27,7 @@ export function* generateStyleScopedClasses(
 			if (!visited.has(className.text)) {
 				visited.add(className.text);
 				yield* generateClassProperty(style.name, className.text, className.offset, 'boolean');
-			}
-			else {
+			} else {
 				deferredGenerations.push(
 					generateStyleScopedClassReference(style, className.text.slice(1), className.offset + 1),
 				);

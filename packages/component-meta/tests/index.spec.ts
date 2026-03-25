@@ -1,6 +1,12 @@
 import * as path from 'node:path';
-import { describe, expect, test } from 'vitest';
-import { type ComponentMetaChecker, createChecker, createCheckerByJson, type MetaCheckerOptions, TypeMeta } from '..';
+import { describe, expect, test } from 'vite-plus/test';
+import {
+	type ComponentMetaChecker,
+	createChecker,
+	createCheckerByJson,
+	type MetaCheckerOptions,
+	TypeMeta,
+} from '..';
 
 const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 	describe(`vue-component-meta ${withTsconfig ? 'w/ tsconfig' : 'w/o tsconfig'}`, () => {
@@ -11,7 +17,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			);
 			const meta = checker.getComponentMeta(componentPath);
 
-			expect(meta.props.map(prop => prop.name)).toMatchInlineSnapshot(`
+			expect(meta.props.map((prop) => prop.name)).toMatchInlineSnapshot(`
 				[
 				  "key",
 				  "ref",
@@ -27,7 +33,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "style",
 				]
 			`);
-			expect(meta.props.filter(prop => !prop.global)).toEqual([]);
+			expect(meta.props.filter((prop) => !prop.global)).toEqual([]);
 		});
 
 		test('reference-type-model', () => {
@@ -39,8 +45,8 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const modelValue = meta.props.find(prop => prop.name === 'modelValue');
-			const onUpdateModelValue = meta.events.find(event => event.name === 'update:modelValue');
+			const modelValue = meta.props.find((prop) => prop.name === 'modelValue');
+			const onUpdateModelValue = meta.events.find((event) => event.name === 'update:modelValue');
 
 			expect(modelValue).toMatchInlineSnapshot(`
 				{
@@ -60,8 +66,8 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			`);
 			expect(onUpdateModelValue).toBeDefined();
 
-			const foo = meta.props.find(prop => prop.name === 'foo');
-			const onUpdateFoo = meta.events.find(event => event.name === 'update:foo');
+			const foo = meta.props.find((prop) => prop.name === 'foo');
+			const onUpdateFoo = meta.events.find((event) => event.name === 'update:foo');
 
 			expect(foo).toMatchInlineSnapshot(`
 				{
@@ -89,9 +95,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			`);
 			expect(onUpdateFoo).toBeDefined();
 
-			const bar = meta.props.find(prop => prop.name === 'bar');
-			const barModifiers = meta.props.find(prop => prop.name === 'barModifiers');
-			const onUpdateBaz = meta.events.find(event => event.name === 'update:bar');
+			const bar = meta.props.find((prop) => prop.name === 'bar');
+			const barModifiers = meta.props.find((prop) => prop.name === 'barModifiers');
+			const onUpdateBaz = meta.events.find((event) => event.name === 'update:bar');
 
 			expect(bar).toMatchInlineSnapshot(`
 				{
@@ -151,7 +157,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const foo = meta.props.find(prop => prop.name === 'foo');
+			const foo = meta.props.find((prop) => prop.name === 'foo');
 			expect(foo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -190,7 +196,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const bar = meta.props.find(prop => prop.name === 'bar');
+			const bar = meta.props.find((prop) => prop.name === 'bar');
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -215,7 +221,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const baz = meta.props.find(prop => prop.name === 'baz');
+			const baz = meta.props.find((prop) => prop.name === 'baz');
 			expect(baz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -246,7 +252,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const union = meta.props.find(prop => prop.name === 'union');
+			const union = meta.props.find((prop) => prop.name === 'union');
 			expect(union).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -271,7 +277,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const unionOptional = meta.props.find(prop => prop.name === 'unionOptional');
+			const unionOptional = meta.props.find((prop) => prop.name === 'unionOptional');
 			expect(unionOptional).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -297,7 +303,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const nested = meta.props.find(prop => prop.name === 'nested');
+			const nested = meta.props.find((prop) => prop.name === 'nested');
 			expect(nested).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -334,7 +340,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const nestedIntersection = meta.props.find(prop => prop.name === 'nestedIntersection');
+			const nestedIntersection = meta.props.find((prop) => prop.name === 'nestedIntersection');
 			expect(nestedIntersection).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -385,7 +391,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const nestedOptional = meta.props.find(prop => prop.name === 'nestedOptional');
+			const nestedOptional = meta.props.find((prop) => prop.name === 'nestedOptional');
 			expect(nestedOptional).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -430,7 +436,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const array = meta.props.find(prop => prop.name === 'array');
+			const array = meta.props.find((prop) => prop.name === 'array');
 			expect(array).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -473,7 +479,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const arrayOptional = meta.props.find(prop => prop.name === 'arrayOptional');
+			const arrayOptional = meta.props.find((prop) => prop.name === 'arrayOptional');
 			expect(arrayOptional).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -523,7 +529,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const enumValue = meta.props.find(prop => prop.name === 'enumValue');
+			const enumValue = meta.props.find((prop) => prop.name === 'enumValue');
 			expect(enumValue).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -549,7 +555,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const namespaceType = meta.props.find(prop => prop.name === 'namespaceType');
+			const namespaceType = meta.props.find((prop) => prop.name === 'namespaceType');
 			expect(namespaceType).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -571,7 +577,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const literalFromContext = meta.props.find(prop => prop.name === 'literalFromContext');
+			const literalFromContext = meta.props.find((prop) => prop.name === 'literalFromContext');
 			expect(literalFromContext).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -600,7 +606,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const inlined = meta.props.find(prop => prop.name === 'inlined');
+			const inlined = meta.props.find((prop) => prop.name === 'inlined');
 			expect(inlined).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -637,7 +643,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const recursive = meta.props.find(prop => prop.name === 'recursive');
+			const recursive = meta.props.find((prop) => prop.name === 'recursive');
 			expect(recursive).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -684,7 +690,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const text = meta.props.find(prop => prop.name === 'text');
+			const text = meta.props.find((prop) => prop.name === 'text');
 
 			expect(text?.default).toEqual('"foobar"');
 		});
@@ -698,7 +704,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const foo = meta.props.find(prop => prop.name === 'foo');
+			const foo = meta.props.find((prop) => prop.name === 'foo');
 			expect(foo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -716,7 +722,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const bar = meta.props.find(prop => prop.name === 'bar');
+			const bar = meta.props.find((prop) => prop.name === 'bar');
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -741,7 +747,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const baz = meta.props.find(prop => prop.name === 'baz');
+			const baz = meta.props.find((prop) => prop.name === 'baz');
 			expect(baz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -766,7 +772,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xfoo = meta.props.find(prop => prop.name === 'xfoo');
+			const xfoo = meta.props.find((prop) => prop.name === 'xfoo');
 			expect(xfoo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -784,7 +790,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xbar = meta.props.find(prop => prop.name === 'xbar');
+			const xbar = meta.props.find((prop) => prop.name === 'xbar');
 			expect(xbar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -809,7 +815,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xbaz = meta.props.find(prop => prop.name === 'xbaz');
+			const xbaz = meta.props.find((prop) => prop.name === 'xbaz');
 			expect(xbaz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -844,7 +850,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const foo = meta.props.find(prop => prop.name === 'foo');
+			const foo = meta.props.find((prop) => prop.name === 'foo');
 			expect(foo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -862,7 +868,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const bar = meta.props.find(prop => prop.name === 'bar');
+			const bar = meta.props.find((prop) => prop.name === 'bar');
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -887,7 +893,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const baz = meta.props.find(prop => prop.name === 'baz');
+			const baz = meta.props.find((prop) => prop.name === 'baz');
 			expect(baz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -912,7 +918,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xfoo = meta.props.find(prop => prop.name === 'xfoo');
+			const xfoo = meta.props.find((prop) => prop.name === 'xfoo');
 			expect(xfoo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -930,7 +936,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xbar = meta.props.find(prop => prop.name === 'xbar');
+			const xbar = meta.props.find((prop) => prop.name === 'xbar');
 			expect(xbar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -955,7 +961,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const xbaz = meta.props.find(prop => prop.name === 'xbaz');
+			const xbaz = meta.props.find((prop) => prop.name === 'xbaz');
 			expect(xbaz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -980,7 +986,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const hello = meta.props.find(prop => prop.name === 'hello');
+			const hello = meta.props.find((prop) => prop.name === 'hello');
 			expect(hello).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1010,7 +1016,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const numberOrStringProp = meta.props.find(prop => prop.name === 'numberOrStringProp');
+			const numberOrStringProp = meta.props.find((prop) => prop.name === 'numberOrStringProp');
 			expect(numberOrStringProp).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1036,7 +1042,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const arrayProps = meta.props.find(prop => prop.name === 'arrayProps');
+			const arrayProps = meta.props.find((prop) => prop.name === 'arrayProps');
 			expect(arrayProps).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1077,7 +1083,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const onFoo = meta.events.find(event => event.name === 'foo');
+			const onFoo = meta.events.find((event) => event.name === 'foo');
 			expect(onFoo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1121,7 +1127,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const onBar = meta.events.find(event => event.name === 'bar');
+			const onBar = meta.events.find((event) => event.name === 'bar');
 			expect(onBar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1172,7 +1178,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const onBaz = meta.events.find(event => event.name === 'baz');
+			const onBaz = meta.events.find((event) => event.name === 'baz');
 			expect(onBaz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1190,12 +1196,15 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 		});
 
 		test('reference-type-events w/ generic', () => {
-			const componentPath = path.resolve(__dirname, '../../../test-workspace/component-meta/generic/component.vue');
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/generic/component.vue',
+			);
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Function);
 
-			const onBar = meta.events.find(event => event.name === 'bar');
+			const onBar = meta.events.find((event) => event.name === 'bar');
 			expect(onBar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1223,19 +1232,16 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const a = meta.slots.find(slot =>
-				slot.name === 'default'
-				&& slot.type === '{ num: number; }'
+			const a = meta.slots.find(
+				(slot) => slot.name === 'default' && slot.type === '{ num: number; }',
 			);
-			const b = meta.slots.find(slot =>
-				slot.name === 'named-slot'
-				&& slot.type === '{ str: string; }'
+			const b = meta.slots.find(
+				(slot) => slot.name === 'named-slot' && slot.type === '{ str: string; }',
 			);
-			const c = meta.slots.find(slot =>
-				slot.name === 'vbind'
-				&& slot.type === '{ num: number; str: string; }'
+			const c = meta.slots.find(
+				(slot) => slot.name === 'vbind' && slot.type === '{ num: number; str: string; }',
 			);
-			const d = meta.slots.find(slot => slot.name === 'no-bind');
+			const d = meta.slots.find((slot) => slot.name === 'no-bind');
 
 			expect(a).toBeDefined();
 			expect(b).toBeDefined();
@@ -1252,27 +1258,24 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const a = meta.slots.find(slot =>
-				slot.name === 'default'
-				&& slot.type === '{ num: number; }'
+			const a = meta.slots.find(
+				(slot) => slot.name === 'default' && slot.type === '{ num: number; }',
 			);
-			const b = meta.slots.find(slot =>
-				slot.name === 'named-slot'
-				&& slot.type === '{ str: string; }'
+			const b = meta.slots.find(
+				(slot) => slot.name === 'named-slot' && slot.type === '{ str: string; }',
 			);
-			const c = meta.slots.find(slot =>
-				slot.name === 'vbind'
-				&& slot.type === '{ num: number; str: string; }'
+			const c = meta.slots.find(
+				(slot) => slot.name === 'vbind' && slot.type === '{ num: number; str: string; }',
 			);
-			const d = meta.slots.find(slot => slot.name === 'no-bind');
+			const d = meta.slots.find((slot) => slot.name === 'no-bind');
 
 			expect(a).toBeDefined();
 			expect(b).toBeDefined();
 			expect(c).toBeDefined();
 			expect(d).toBeDefined();
 
-			expect(c).toStrictEqual(expect.objectContaining(
-				{
+			expect(c).toStrictEqual(
+				expect.objectContaining({
 					description: 'Slot with tags',
 					tags: [
 						{
@@ -1280,20 +1283,22 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 							text: 'do not use',
 						},
 					],
-				},
-			));
+				}),
+			);
 		});
 
 		test('reference-type-slots w/ generic', () => {
-			const componentPath = path.resolve(__dirname, '../../../test-workspace/component-meta/generic/component.vue');
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/generic/component.vue',
+			);
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Function);
 
-			expect(meta.slots.find(slot =>
-				slot.name === 'default'
-				&& slot.type === '{ foo: number; }'
-			)).toBeDefined();
+			expect(
+				meta.slots.find((slot) => slot.name === 'default' && slot.type === '{ foo: number; }'),
+			).toBeDefined();
 		});
 
 		test('reference-type-exposed', () => {
@@ -1305,8 +1310,8 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const counter = meta.exposed.find(exposed => exposed.name === 'counter');
-			const oldCounter = meta.exposed.find(exposed => exposed.name === 'oldCounter');
+			const counter = meta.exposed.find((exposed) => exposed.name === 'counter');
+			const oldCounter = meta.exposed.find((exposed) => exposed.name === 'oldCounter');
 
 			expect(counter).toMatchInlineSnapshot(`
 				{
@@ -1321,8 +1326,8 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "type": "string",
 				}
 			`);
-			expect(oldCounter).toStrictEqual(expect.objectContaining(
-				{
+			expect(oldCounter).toStrictEqual(
+				expect.objectContaining({
 					description: 'an oldCounter string',
 					tags: [
 						{
@@ -1330,9 +1335,11 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 							text: 'use counter instead',
 						},
 					],
-				},
-			));
-			expect(meta.exposed.find(({ name }) => ['label', 'click', 'default'].includes(name))).toBeUndefined();
+				}),
+			);
+			expect(
+				meta.exposed.find(({ name }) => ['label', 'click', 'default'].includes(name)),
+			).toBeUndefined();
 			expect(meta.props.find(({ name }) => name === 'label')).toBeDefined();
 			expect(meta.events.find(({ name }) => name === 'click')).toBeDefined();
 			expect(meta.slots.find(({ name }) => name === 'default')).toBeDefined();
@@ -1346,9 +1353,11 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Class);
-			expect(meta.exposed.map(({ name }) => name)).toStrictEqual(expect.arrayContaining(['increment', 'reset']));
+			expect(meta.exposed.map(({ name }) => name)).toStrictEqual(
+				expect.arrayContaining(['increment', 'reset']),
+			);
 
-			const reset = meta.exposed.find(exposed => exposed.name === 'reset');
+			const reset = meta.exposed.find((exposed) => exposed.name === 'reset');
 
 			expect(reset).toMatchInlineSnapshot(`
 				{
@@ -1370,18 +1379,21 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 		});
 
 		test('component with both props and events', () => {
-			const componentPath = path.resolve(__dirname, '../../../test-workspace/component-meta/#5546/main.vue');
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/#5546/main.vue',
+			);
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
 			// Nothing special about this prop
-			expect(meta.props.find(prop => prop.name === 'title')).toBeDefined();
+			expect(meta.props.find((prop) => prop.name === 'title')).toBeDefined();
 			// Event
-			expect(meta.props.find(prop => prop.name === 'onClose')).toBeUndefined();
-			expect(meta.events.find(event => event.name === 'close')).toBeDefined();
+			expect(meta.props.find((prop) => prop.name === 'onClose')).toBeUndefined();
+			expect(meta.events.find((event) => event.name === 'close')).toBeDefined();
 			// Prop that starts with `on`
-			expect(meta.props.find(prop => prop.name === 'onCompleted')).toBeDefined();
+			expect(meta.props.find((prop) => prop.name === 'onCompleted')).toBeDefined();
 		});
 
 		test('non-component', () => {
@@ -1395,20 +1407,19 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 		});
 
 		test('ts-component', () => {
-			const componentPath = path.resolve(__dirname, '../../../test-workspace/component-meta/ts-component/component.ts');
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/ts-component/component.ts',
+			);
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const a = meta.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
+			const a = meta.props.find(
+				(prop) => prop.name === 'foo' && prop.required && prop.type === 'string',
 			);
-			const b = meta.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
+			const b = meta.props.find(
+				(prop) => prop.name === 'bar' && !prop.required && prop.type === 'number | undefined',
 			);
 
 			expect(a).toBeDefined();
@@ -1424,15 +1435,11 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const a = meta.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
+			const a = meta.props.find(
+				(prop) => prop.name === 'foo' && prop.required && prop.type === 'string',
 			);
-			const b = meta.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
+			const b = meta.props.find(
+				(prop) => prop.name === 'bar' && !prop.required && prop.type === 'number | undefined',
 			);
 
 			expect(a).toBeDefined();
@@ -1454,15 +1461,11 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(Foo.type).toEqual(TypeMeta.Class);
 			expect(Bar.type).toEqual(TypeMeta.Class);
 
-			const a = Foo.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
+			const a = Foo.props.find(
+				(prop) => prop.name === 'foo' && prop.required && prop.type === 'string',
 			);
-			const b = Bar.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
+			const b = Bar.props.find(
+				(prop) => prop.name === 'bar' && !prop.required && prop.type === 'number | undefined',
 			);
 
 			expect(a).toBeDefined();
@@ -1470,12 +1473,15 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 		});
 
 		test('options-api', () => {
-			const componentPath = path.resolve(__dirname, '../../../test-workspace/component-meta/options-api/component.ts');
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/options-api/component.ts',
+			);
 			const meta = checker.getComponentMeta(componentPath);
 
 			expect(meta.type).toEqual(TypeMeta.Class);
 
-			const submitEvent = meta.events.find(evt => evt.name === 'submit');
+			const submitEvent = meta.events.find((evt) => evt.name === 'submit');
 			expect(submitEvent).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1526,7 +1532,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const propNumberDefault = meta.props.find(prop => prop.name === 'numberDefault');
+			const propNumberDefault = meta.props.find((prop) => prop.name === 'numberDefault');
 			expect(propNumberDefault).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1551,7 +1557,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const propObjectDefault = meta.props.find(prop => prop.name === 'objectDefault');
+			const propObjectDefault = meta.props.find((prop) => prop.name === 'objectDefault');
 			expect(propObjectDefault).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1578,7 +1584,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
-			const propArrayDefault = meta.props.find(prop => prop.name === 'arrayDefault');
+			const propArrayDefault = meta.props.find((prop) => prop.name === 'arrayDefault');
 			expect(propArrayDefault).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
@@ -1658,10 +1664,8 @@ const tsconfigChecker = createChecker(
 const noTsConfigChecker = createCheckerByJson(
 	path.resolve(__dirname, '../../../test-workspace/component-meta'),
 	{
-		'extends': '../tsconfig.base.json',
-		'include': [
-			'**/*',
-		],
+		extends: '../tsconfig.base.json',
+		include: ['**/*'],
 	},
 	checkerOptions,
 );

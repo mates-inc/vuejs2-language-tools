@@ -1,23 +1,20 @@
 {
 	"private": true,
-	"name": "volar",
-	"version": "3.2.6",
+	"name": "vue2-language-tools",
+	"version": "1.0.0-alpha",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/vuejs/language-tools.git",
+		"url": "https://github.com/mates-inc/vuejs2-language-tools.git",
 		"directory": "extensions/vscode"
 	},
 	"categories": [
 		"Programming Languages"
 	],
-	"sponsor": {
-		"url": "https://github.com/sponsors/johnsoncodehk"
-	},
 	"icon": "icon.png",
-	"displayName": "Vue (Official)",
-	"description": "Language Support for Vue",
-	"author": "johnsoncodehk",
-	"publisher": "Vue",
+	"displayName": "Vue 2 Language Tools",
+	"description": "Internal VS Code extension for legacy Vue 2 projects at @mates-inc",
+	"author": "ubugeeei",
+	"publisher": "mates-inc",
 	"engines": {
 		"vscode": "^1.88.0"
 	},
@@ -29,7 +26,7 @@
 	"capabilities": {
 		"virtualWorkspaces": {
 			"supported": "limited",
-			"description": "Install https://marketplace.visualstudio.com/items?itemName=johnsoncodehk.vscode-typescript-web to have IntelliSense for .vue files in Web IDE."
+			"description": "Install a TypeScript Web extension if you need IntelliSense for .vue files in a Web IDE."
 		}
 	},
 	"contributes": {
@@ -478,10 +475,11 @@
 	},
 	"scripts": {
 		"vscode:prepublish": "rolldown --config",
-		"pack": "npx @vscode/vsce package",
-		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generated-meta.ts && cd ../.. && npm run format"
+		"pack": "mkdir -p ../../dist && vp exec vsce package --out ../../dist/vue2-language-tools.vsix",
+		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generated-meta.ts && vp fmt src/generated-meta.ts --write"
 	},
 	"devDependencies": {
+		"@vscode/vsce": "latest",
 		"@types/node": "^22.10.4",
 		"@types/vscode": "1.88.0",
 		"@volar/typescript": "2.4.28",

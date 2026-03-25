@@ -28,19 +28,25 @@ export function* generateComponent(
 
 	const emitOptionCodes = [...generateEmitsOption(options, scriptSetupRanges)];
 	yield* emitOptionCodes;
-	yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
+	yield* generatePropsOption(
+		options,
+		ctx,
+		scriptSetup,
+		scriptSetupRanges,
+		!!emitOptionCodes.length,
+	);
 
 	if (
-		options.vueCompilerOptions.target >= 3.5
-		&& options.vueCompilerOptions.inferComponentDollarRefs
-		&& options.templateAndStyleTypes.has(names.TemplateRefs)
+		options.vueCompilerOptions.target >= 3.5 &&
+		options.vueCompilerOptions.inferComponentDollarRefs &&
+		options.templateAndStyleTypes.has(names.TemplateRefs)
 	) {
 		yield `__typeRefs: {} as ${names.TemplateRefs},${newLine}`;
 	}
 	if (
-		options.vueCompilerOptions.target >= 3.5
-		&& options.vueCompilerOptions.inferComponentDollarEl
-		&& options.templateAndStyleTypes.has(names.RootEl)
+		options.vueCompilerOptions.target >= 3.5 &&
+		options.vueCompilerOptions.inferComponentDollarEl &&
+		options.templateAndStyleTypes.has(names.RootEl)
 	) {
 		yield `__typeEl: {} as ${names.RootEl},${newLine}`;
 	}
@@ -63,8 +69,7 @@ function* generateEmitsOption(
 		optionCodes.push([`{} as __VLS_NormalizeEmits<typeof ${name ?? names.emit}>`]);
 		if (typeArg && !hasUnionTypeArg) {
 			typeOptionCodes.push([names.Emit]);
-		}
-		else {
+		} else {
 			typeOptionCodes.length = 0;
 		}
 	}
@@ -73,8 +78,7 @@ function* generateEmitsOption(
 		yield `__typeEmits: {} as `;
 		yield* generateIntersectMerge(typeOptionCodes);
 		yield `,${newLine}`;
-	}
-	else if (optionCodes.length) {
+	} else if (optionCodes.length) {
 		yield `emits: `;
 		yield* generateSpreadMerge(optionCodes);
 		yield `,${newLine}`;
@@ -95,18 +99,18 @@ function* generatePropsOption(
 		const attrsType = hasEmitsOption
 			? `Omit<${names.InheritedAttrs}, keyof ${names.EmitProps}>`
 			: names.InheritedAttrs;
-		optionGenerates.push(function*() {
+		optionGenerates.push(function* () {
 			const propsType = `__VLS_PickNotAny<${ctx.localTypes.OmitIndexSignature}<${attrsType}>, {}>`;
 			const optionType = `${ctx.localTypes.TypePropsToOption}<${propsType}>`;
 			yield `{} as ${optionType}`;
 		});
-		typeOptionGenerates.push(function*() {
+		typeOptionGenerates.push(function* () {
 			yield `{} as ${attrsType}`;
 		});
 	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
 		if (options.vueCompilerOptions.target < 3.6) {
-			optionGenerates.push(function*() {
+			optionGenerates.push(function* () {
 				let propsType = `${ctx.localTypes.TypePropsToOption}<${names.PublicProps}>`;
 				if (scriptSetupRanges.withDefaults?.arg) {
 					propsType = `${ctx.localTypes.WithDefaults}<${propsType}, typeof ${names.defaults}>`;
@@ -114,13 +118,15 @@ function* generatePropsOption(
 				yield `{} as ${propsType}`;
 			});
 		}
-		typeOptionGenerates.push(function*() {
+		typeOptionGenerates.push(function* () {
 			yield `{} as ${names.PublicProps}`;
 		});
 	}
 	if (scriptSetupRanges.defineProps?.arg) {
 		const { arg } = scriptSetupRanges.defineProps;
-		optionGenerates.push(() => generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation));
+		optionGenerates.push(() =>
+			generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation),
+		);
 		typeOptionGenerates.length = 0;
 	}
 
@@ -128,19 +134,16 @@ function* generatePropsOption(
 	const useOption = (!useTypeOption || scriptSetupRanges.withDefaults) && optionGenerates.length;
 
 	if (useTypeOption) {
-		if (
-			options.vueCompilerOptions.target >= 3.6
-			&& scriptSetupRanges.withDefaults?.arg
-		) {
+		if (options.vueCompilerOptions.target >= 3.6 && scriptSetupRanges.withDefaults?.arg) {
 			yield `__defaults: ${names.defaults},${newLine}`;
 		}
 		yield `__typeProps: `;
-		yield* generateSpreadMerge(typeOptionGenerates.map(g => g()));
+		yield* generateSpreadMerge(typeOptionGenerates.map((g) => g()));
 		yield `,${newLine}`;
 	}
 	if (useOption) {
 		yield `props: `;
-		yield* generateSpreadMerge(optionGenerates.map(g => g()));
+		yield* generateSpreadMerge(optionGenerates.map((g) => g()));
 		yield `,${newLine}`;
 	}
 }

@@ -14,11 +14,15 @@ export function hyphenateAttr(str: string) {
 	return hyphencase;
 }
 
+export function getSlotsPropertyName(vueVersion: number) {
+	return vueVersion < 3 ? '$scopedSlots' : '$slots';
+}
+
 export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	const { source, start } = node.loc;
 	if (
-		(source.startsWith('"') && source.endsWith('"'))
-		|| (source.startsWith("'") && source.endsWith("'"))
+		(source.startsWith('"') && source.endsWith('"')) ||
+		(source.startsWith("'") && source.endsWith("'"))
 	) {
 		return [source.slice(1, -1), start.offset + 1] as const;
 	}
@@ -29,9 +33,7 @@ export function getElementTagOffsets(
 	node: CompilerDOM.ElementNode,
 	template: NonNullable<Sfc['template']>,
 ) {
-	const tagOffsets = [
-		template.content.indexOf(node.tag, node.loc.start.offset),
-	];
+	const tagOffsets = [template.content.indexOf(node.tag, node.loc.start.offset)];
 	if (!node.isSelfClosing && template.lang === 'html') {
 		const endTagOffset = node.loc.start.offset + node.loc.source.lastIndexOf(node.tag);
 		if (endTagOffset > tagOffsets[0]!) {
@@ -53,11 +55,7 @@ export function getStartEnd<T extends ts.Node>(
 	};
 }
 
-export function getNodeText(
-	ts: typeof import('typescript'),
-	node: ts.Node,
-	ast: ts.SourceFile,
-) {
+export function getNodeText(ts: typeof import('typescript'), node: ts.Node, ast: ts.SourceFile) {
 	const { start, end } = getStartEnd(ts, node, ast);
 	return ast.text.slice(start, end);
 }

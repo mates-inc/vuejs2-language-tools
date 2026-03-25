@@ -45,8 +45,9 @@ export function create(): LanguageServicePlugin {
 						for (const { text, offset } of style.classNames) {
 							const start = styleDocument.positionAt(offset);
 							const end = styleDocument.positionAt(offset + text.length);
-							const target = styleDocumentUri
-								+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`;
+							const target =
+								styleDocumentUri +
+								`#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`;
 							if (!styleClasses.has(text)) {
 								styleClasses.set(text, []);
 							}
@@ -59,10 +60,12 @@ export function create(): LanguageServicePlugin {
 							start: document.positionAt(offset),
 							end: document.positionAt(offset + className.length),
 						};
-						return styleClasses.get('.' + className)?.map(target => ({
-							range,
-							target,
-						})) ?? [];
+						return (
+							styleClasses.get('.' + className)?.map((target) => ({
+								range,
+								target,
+							})) ?? []
+						);
 					});
 				},
 			};

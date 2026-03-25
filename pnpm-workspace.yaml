@@ -5,7 +5,6 @@ packages:
 
 onlyBuiltDependencies:
   - '@vscode/vsce-sign'
-  - dprint
   - esbuild
   - keytar
   - rolldown

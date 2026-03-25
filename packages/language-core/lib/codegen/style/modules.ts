@@ -10,7 +10,7 @@ export function* generateStyleModules(
 	{ styles, vueCompilerOptions }: StyleCodegenOptions,
 	ctx: TemplateCodegenContext,
 ): Generator<Code> {
-	const styleModules = styles.filter(style => style.module);
+	const styleModules = styles.filter((style) => style.module);
 	if (!styleModules.length) {
 		return;
 	}
@@ -20,15 +20,9 @@ export function* generateStyleModules(
 	for (const style of styleModules) {
 		if (style.module === true) {
 			yield `$style`;
-		}
-		else {
+		} else {
 			const { text, offset } = style.module!;
-			yield [
-				text,
-				'main',
-				offset,
-				codeFeatures.navigation,
-			];
+			yield [text, 'main', offset, codeFeatures.navigation];
 		}
 		yield `: `;
 		if (!vueCompilerOptions.strictCssModules) {
@@ -39,12 +33,7 @@ export function* generateStyleModules(
 			yield* generateStyleImports(style);
 		}
 		for (const className of style.classNames) {
-			yield* generateClassProperty(
-				style.name,
-				className.text,
-				className.offset,
-				'string',
-			);
+			yield* generateClassProperty(style.name, className.text, className.offset, 'string');
 		}
 		yield `>${endOfLine}`;
 	}

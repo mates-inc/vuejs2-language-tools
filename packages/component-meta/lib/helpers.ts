@@ -1,8 +1,6 @@
 import type * as ts from 'typescript';
 
-export function inferComponentType(
-	componentType: ts.Type,
-) {
+export function inferComponentType(componentType: ts.Type) {
 	const constructSignatures = componentType.getConstructSignatures();
 	const callSignatures = componentType.getCallSignatures();
 

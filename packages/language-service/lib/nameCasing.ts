@@ -99,15 +99,14 @@ function detectTagCasing(code: VueVirtualCode): TagNameCasing[] {
 
 	for (const [tag, [tagType]] of tags) {
 		if (
-			tagType === 0 satisfies CompilerDOM.ElementTypes.ELEMENT
-			|| tagType === 3 satisfies CompilerDOM.ElementTypes.TEMPLATE
+			tagType === (0 satisfies CompilerDOM.ElementTypes.ELEMENT) ||
+			tagType === (3 satisfies CompilerDOM.ElementTypes.TEMPLATE)
 		) {
 			continue;
 		}
 		if (tag !== hyphenateTag(tag)) {
 			result.add(TagNameCasing.Pascal);
-		}
-		else {
+		} else {
 			result.add(TagNameCasing.Kebab);
 		}
 	}
@@ -130,20 +129,17 @@ function collectTags(ast: CompilerDOM.RootNode) {
 	for (const node of forEachElementNode(ast)) {
 		let tag = tags.get(node.tag);
 		if (!tag) {
-			tags.set(node.tag, tag = [node.tagType, []]);
+			tags.set(node.tag, (tag = [node.tagType, []]));
 		}
 		for (const prop of node.props) {
 			let name: string | undefined;
 			if (
-				prop.type === 7 satisfies NodeTypes.DIRECTIVE
-				&& prop.arg?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
-				&& prop.arg.isStatic
+				prop.type === (7 satisfies NodeTypes.DIRECTIVE) &&
+				prop.arg?.type === (4 satisfies NodeTypes.SIMPLE_EXPRESSION) &&
+				prop.arg.isStatic
 			) {
 				name = prop.arg.content;
-			}
-			else if (
-				prop.type === 6 satisfies NodeTypes.ATTRIBUTE
-			) {
+			} else if (prop.type === (6 satisfies NodeTypes.ATTRIBUTE)) {
 				name = prop.name;
 			}
 			if (name !== undefined) {

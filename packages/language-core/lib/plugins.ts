@@ -36,7 +36,7 @@ export function createPlugins(pluginContext: Parameters<VueLanguagePlugin>[0]) {
 	];
 
 	const pluginInstances = plugins
-		.flatMap(plugin => {
+		.flatMap((plugin) => {
 			try {
 				const moduleConfig = (plugin as any).__moduleConfig ?? {};
 				const instance = plugin({ ...pluginContext, config: moduleConfig });
@@ -44,29 +44,27 @@ export function createPlugins(pluginContext: Parameters<VueLanguagePlugin>[0]) {
 					for (let i = 0; i < instance.length; i++) {
 						instance[i]!.name ??= `${moduleConfig.name} (${i})`;
 					}
-				}
-				else {
+				} else {
 					instance.name ??= moduleConfig.name;
 				}
 				return instance;
-			}
-			catch (err) {
+			} catch (err) {
 				console.warn('[Vue] Failed to create plugin', err);
 			}
 		})
-		.filter(plugin => !!plugin)
+		.filter((plugin) => !!plugin)
 		.sort((a, b) => {
 			const aOrder = a.order ?? 0;
 			const bOrder = b.order ?? 0;
 			return aOrder - bOrder;
 		});
 
-	return pluginInstances.filter(plugin => {
+	return pluginInstances.filter((plugin) => {
 		if (!validVersions.includes(plugin.version)) {
 			console.warn(
-				`[Vue] Plugin ${plugin.name} is not compatible with the current Vue language tools version. (version: ${plugin.version}, supported versions: ${
-					JSON.stringify(validVersions)
-				})`,
+				`[Vue] Plugin ${plugin.name} is not compatible with the current Vue language tools version. (version: ${plugin.version}, supported versions: ${JSON.stringify(
+					validVersions,
+				)})`,
 			);
 			return false;
 		}

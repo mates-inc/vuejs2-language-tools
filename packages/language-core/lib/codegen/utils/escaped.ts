@@ -20,9 +20,7 @@ export function* generateEscaped(
 			part,
 			source,
 			offset,
-			i === 0
-				? { ...features, __combineToken: combineToken }
-				: { __combineToken: combineToken },
+			i === 0 ? { ...features, __combineToken: combineToken } : { __combineToken: combineToken },
 		];
 		offset += part.length;
 		isEscapeTarget = !isEscapeTarget;

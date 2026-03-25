@@ -1,5 +1,5 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.js';
 
@@ -1422,7 +1422,12 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
-async function requestRenameToVueServer(fileName: string, languageId: string, _content: string, newName: string) {
+async function requestRenameToVueServer(
+	fileName: string,
+	languageId: string,
+	_content: string,
+	newName: string,
+) {
 	const offset = _content.indexOf('|');
 	expect(offset).toBeGreaterThanOrEqual(0);
 	const content = _content.slice(0, offset) + _content.slice(offset + 1);
@@ -1436,7 +1441,9 @@ async function requestRenameToVueServer(fileName: string, languageId: string, _c
 
 	for (const [uri, edits] of Object.entries(edit!.changes!)) {
 		delete edit!.changes![uri];
-		edit!.changes!['file://${testWorkspacePath}' + uri.slice(URI.file(testWorkspacePath).toString().length)] = edits;
+		edit!.changes![
+			'file://${testWorkspacePath}' + uri.slice(URI.file(testWorkspacePath).toString().length)
+		] = edits;
 	}
 
 	return edit;
@@ -1474,7 +1481,7 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
+	if (openedDocuments.every((d) => d.uri !== document.uri)) {
 		openedDocuments.push(document);
 	}
 	return document;

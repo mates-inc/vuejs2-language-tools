@@ -3,7 +3,7 @@ import * as core from '@vue/language-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as ts from 'typescript';
-import { expect, test } from 'vitest';
+import { expect, test } from 'vite-plus/test';
 
 const workspace = path.resolve(__dirname, '../../../test-workspace/component-meta');
 const normalizePath = (filename: string) => filename.replace(/\\/g, '/');
@@ -28,10 +28,18 @@ let vueOptions: core.VueCompilerOptions;
 const createProgram = proxyCreateProgram(ts, ts.createProgram, (ts, options) => {
 	const { configFilePath } = options.options;
 	if (typeof configFilePath === 'string') {
-		vueOptions = core.createParsedCommandLine(ts, ts.sys, configFilePath.replace(windowsPathReg, '/')).vueOptions;
-	}
-	else {
-		vueOptions = core.createParsedCommandLineByJson(ts, ts.sys, workspace.replace(windowsPathReg, '/'), {}).vueOptions;
+		vueOptions = core.createParsedCommandLine(
+			ts,
+			ts.sys,
+			configFilePath.replace(windowsPathReg, '/'),
+		).vueOptions;
+	} else {
+		vueOptions = core.createParsedCommandLineByJson(
+			ts,
+			ts.sys,
+			workspace.replace(windowsPathReg, '/'),
+			{},
+		).vueOptions;
 		vueOptions.target = 99;
 		vueOptions.extensions = ['vue', 'cext'];
 	}
@@ -39,7 +47,7 @@ const createProgram = proxyCreateProgram(ts, ts.createProgram, (ts, options) => 
 		ts,
 		options.options,
 		vueOptions,
-		id => id,
+		(id) => id,
 	);
 	return [vueLanguagePlugin];
 });
@@ -49,15 +57,17 @@ for (const intputFile of options.rootNames) {
 	const expectedOutputFile = intputFile.endsWith('.ts')
 		? intputFile.slice(0, -'.ts'.length) + '.d.ts'
 		: intputFile.endsWith('.tsx')
-		? intputFile.slice(0, -'.tsx'.length) + '.d.ts'
-		: intputFile + '.d.ts';
+			? intputFile.slice(0, -'.tsx'.length) + '.d.ts'
+			: intputFile + '.d.ts';
 	test(`Input: ${shortenPath(intputFile)}, Output: ${shortenPath(expectedOutputFile)}`, () => {
 		let outputText: string | undefined;
 		const sourceFile = program.getSourceFile(intputFile);
 		program.emit(
 			sourceFile,
 			(outputFile, text) => {
-				expect(outputFile.replace(windowsPathReg, '/')).toBe(expectedOutputFile.replace(windowsPathReg, '/'));
+				expect(outputFile.replace(windowsPathReg, '/')).toBe(
+					expectedOutputFile.replace(windowsPathReg, '/'),
+				);
 				outputText = text;
 			},
 			undefined,
@@ -81,8 +91,7 @@ function readFilesRecursive(dir: string) {
 		const stat = fs.statSync(filepath);
 		if (stat.isDirectory()) {
 			result.push(...readFilesRecursive(filepath));
-		}
-		else {
+		} else {
 			result.push(filepath);
 		}
 	}

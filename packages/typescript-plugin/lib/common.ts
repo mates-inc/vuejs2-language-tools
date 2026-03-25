@@ -44,17 +44,15 @@ export function preprocessLanguageService(
 		}
 		const codegen = tsCodegen.get(sourceScript.generated.root.sfc);
 		const leadingOffset = sourceScript.snapshot.getLength();
-		for (
-			const sourceRange of toSourceRanges(
-				sourceScript,
-				language,
-				serviceScript,
-				result.textSpan.start,
-				result.textSpan.start + result.textSpan.length,
-				true,
-				() => true,
-			)
-		) {
+		for (const sourceRange of toSourceRanges(
+			sourceScript,
+			language,
+			serviceScript,
+			result.textSpan.start,
+			result.textSpan.start + result.textSpan.length,
+			true,
+			() => true,
+		)) {
 			const generateRange2 = toGeneratedRange(
 				language,
 				serviceScript,
@@ -89,17 +87,15 @@ export function preprocessLanguageService(
 		const codegen = tsCodegen.get(sourceScript.generated.root.sfc);
 		const leadingOffset = sourceScript.snapshot.getLength();
 		for (const diagnostic of result) {
-			for (
-				const sourceRange of toSourceRanges(
-					sourceScript,
-					language,
-					serviceScript,
-					diagnostic.start,
-					diagnostic.start + diagnostic.length,
-					true,
-					(data: VueCodeInformation) => !!data.__importCompletion,
-				)
-			) {
+			for (const sourceRange of toSourceRanges(
+				sourceScript,
+				language,
+				serviceScript,
+				diagnostic.start,
+				diagnostic.start + diagnostic.length,
+				true,
+				(data: VueCodeInformation) => !!data.__importCompletion,
+			)) {
 				const generateRange2 = toGeneratedRange(
 					language,
 					serviceScript,
@@ -136,15 +132,13 @@ export function preprocessLanguageService(
 		if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
 			return result;
 		}
-		for (
-			const sourceOffset of toSourceOffsets(
-				sourceScript,
-				language,
-				serviceScript,
-				position,
-				() => true,
-			)
-		) {
+		for (const sourceOffset of toSourceOffsets(
+			sourceScript,
+			language,
+			serviceScript,
+			position,
+			() => true,
+		)) {
 			const generatedOffset2 = toGeneratedOffset(
 				language,
 				serviceScript,
@@ -166,8 +160,7 @@ export function preprocessLanguageService(
 							if (existingEntry.kind === 'warning') {
 								result.entries[index] = entry;
 							}
-						}
-						else {
+						} else {
 							result.entries.push(entry);
 						}
 					}
@@ -190,17 +183,15 @@ export function preprocessLanguageService(
 		if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
 			return result;
 		}
-		for (
-			const sourceRange of toSourceRanges(
-				sourceScript,
-				language,
-				serviceScript,
-				start,
-				end,
-				true,
-				() => true,
-			)
-		) {
+		for (const sourceRange of toSourceRanges(
+			sourceScript,
+			language,
+			serviceScript,
+			start,
+			end,
+			true,
+			() => true,
+		)) {
 			const generateRange2 = toGeneratedRange(
 				language,
 				serviceScript,
@@ -217,7 +208,7 @@ export function preprocessLanguageService(
 					[2304], // Cannot find name 'xxx'.ts(2304)
 					...rests,
 				);
-				importFixes = importFixes.filter(fix => fix.fixName === 'import');
+				importFixes = importFixes.filter((fix) => fix.fixName === 'import');
 				result = result.concat(importFixes);
 			}
 		}
@@ -257,9 +248,10 @@ export function preprocessLanguageService(
 			}
 		}
 
-		const preferAlias = typeof rests[2] === 'boolean'
-			? rests[2]
-			: rests[2]?.providePrefixAndSuffixTextForRename ?? true;
+		const preferAlias =
+			typeof rests[2] === 'boolean'
+				? rests[2]
+				: (rests[2]?.providePrefixAndSuffixTextForRename ?? true);
 		if (!preferAlias) {
 			return result;
 		}
@@ -272,7 +264,12 @@ export function preprocessLanguageService(
 
 			// { foo: __VLS_ctx.foo }
 			//                  ^^^
-			for (const [start, end, { data }] of map.toSourceRange(generatedLeft, generatedRight, true, isShorthand)) {
+			for (const [start, end, { data }] of map.toSourceRange(
+				generatedLeft,
+				generatedRight,
+				true,
+				isShorthand,
+			)) {
 				locations.splice(i, 1, {
 					...locations[i]!,
 					...getPrefixAndSuffixForShorthandRename(
@@ -286,7 +283,12 @@ export function preprocessLanguageService(
 
 			// { foo: __VLS_ctx.foo }
 			//   ^^^
-			for (const [start, end] of map.toSourceRange(generatedLeft, generatedRight, true, () => true)) {
+			for (const [start, end] of map.toSourceRange(
+				generatedLeft,
+				generatedRight,
+				true,
+				() => true,
+			)) {
 				for (const [, , { data }] of map.toGeneratedRange(start, end, true, isShorthand)) {
 					locations.splice(i, 1, {
 						...locations[i]!,
@@ -314,21 +316,18 @@ function getPrefixAndSuffixForShorthandRename(
 			return {
 				suffixText: `="${camelize(originalText)}"`,
 			};
-		}
-		else {
+		} else {
 			return {
 				prefixText: `${originalText}="`,
 				suffixText: `"`,
 			};
 		}
-	}
-	else {
+	} else {
 		if (target === 'left') {
 			return {
 				suffixText: `: ${originalText}`,
 			};
-		}
-		else {
+		} else {
 			return {
 				prefixText: `${originalText}: `,
 			};
@@ -395,14 +394,18 @@ export function postprocessLanguageService<T>(
 					if (!styles.length) {
 						return result;
 					}
-					const isInStyle = styles.some(style =>
-						reference.textSpan.start >= style.startTagEnd
-						&& reference.textSpan.start + reference.textSpan.length <= style.endTagStart
+					const isInStyle = styles.some(
+						(style) =>
+							reference.textSpan.start >= style.startTagEnd &&
+							reference.textSpan.start + reference.textSpan.length <= style.endTagStart,
 					);
 					if (!isInStyle) {
 						continue;
 					}
-					const leadingChar = sourceScript.snapshot.getText(reference.textSpan.start - 1, reference.textSpan.start);
+					const leadingChar = sourceScript.snapshot.getText(
+						reference.textSpan.start - 1,
+						reference.textSpan.start,
+					);
 					if (leadingChar === '.') {
 						reference.textSpan.start--;
 						reference.textSpan.length++;
@@ -420,15 +423,7 @@ export function postprocessLanguageService<T>(
 			const fileName = filePath.replace(windowsPathReg, '/');
 			const result = getCompletionsAtPosition(fileName, position, ...rests);
 			if (result) {
-				resolveCompletionResult(
-					ts,
-					language,
-					asScriptId,
-					vueOptions,
-					fileName,
-					position,
-					result,
-				);
+				resolveCompletionResult(ts, language, asScriptId, vueOptions, fileName, position, result);
 			}
 			return result;
 		};
@@ -452,7 +447,7 @@ export function postprocessLanguageService<T>(
 		return (...args) => {
 			let result = getCodeFixesAtPosition(...args);
 			// filter __VLS_
-			result = result.filter(entry => !entry.description.includes('__VLS_'));
+			result = result.filter((entry) => !entry.description.includes('__VLS_'));
 			return result;
 		};
 	}
@@ -475,9 +470,9 @@ export function postprocessLanguageService<T>(
 			}
 
 			if (
-				!root.sfc.template
-				|| position < root.sfc.template.startTagEnd
-				|| position > root.sfc.template.endTagStart
+				!root.sfc.template ||
+				position < root.sfc.template.startTagEnd ||
+				position > root.sfc.template.endTagStart
 			) {
 				return result;
 			}
@@ -489,8 +484,9 @@ export function postprocessLanguageService<T>(
 			if (result.definitions.length >= 2) {
 				for (const definition of result.definitions) {
 					if (
-						root.sfc.content[definition.textSpan.start - 1] === '@'
-						|| root.sfc.content.slice(definition.textSpan.start - 5, definition.textSpan.start) === 'v-on:'
+						root.sfc.content[definition.textSpan.start - 1] === '@' ||
+						root.sfc.content.slice(definition.textSpan.start - 5, definition.textSpan.start) ===
+							'v-on:'
 					) {
 						definitions.delete(definition);
 					}
@@ -498,7 +494,7 @@ export function postprocessLanguageService<T>(
 			}
 
 			for (const definition of result.definitions) {
-				if (vueOptions.extensions.some(ext => definition.fileName.endsWith(ext))) {
+				if (vueOptions.extensions.some((ext) => definition.fileName.endsWith(ext))) {
 					continue;
 				}
 
@@ -519,19 +515,18 @@ export function postprocessLanguageService<T>(
 				textSpan: result.textSpan,
 			};
 
-			function visit(
-				node: ts.Node,
-				definition: ts.DefinitionInfo,
-				sourceFile: ts.SourceFile,
-			) {
+			function visit(node: ts.Node, definition: ts.DefinitionInfo, sourceFile: ts.SourceFile) {
 				if (ts.isPropertySignature(node) && node.type) {
 					proxy(node.name, node.type, definition, sourceFile);
-				}
-				else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.type && !node.initializer) {
+				} else if (
+					ts.isVariableDeclaration(node) &&
+					ts.isIdentifier(node.name) &&
+					node.type &&
+					!node.initializer
+				) {
 					proxy(node.name, node.type, definition, sourceFile);
-				}
-				else {
-					ts.forEachChild(node, child => visit(child, definition, sourceFile));
+				} else {
+					ts.forEachChild(node, (child) => visit(child, definition, sourceFile));
 				}
 			}
 
@@ -558,8 +553,7 @@ export function postprocessLanguageService<T>(
 						}
 						skippedDefinitions.push(definition);
 					}
-				}
-				else if (ts.isImportTypeNode(type)) {
+				} else if (ts.isImportTypeNode(type)) {
 					const pos = type.argument.getStart(sourceFile);
 					const res = getDefinitionAndBoundSpan(fileName, pos, ...rests);
 					if (res?.definitions?.length) {
@@ -585,25 +579,18 @@ export function resolveCompletionResult<T>(
 ) {
 	// filter __VLS_
 	result.entries = result.entries.filter(
-		entry =>
-			!entry.name.includes('__VLS_')
-			&& !entry.labelDetails?.description?.includes('__VLS_'),
+		(entry) =>
+			!entry.name.includes('__VLS_') && !entry.labelDetails?.description?.includes('__VLS_'),
 	);
 
 	// filter global variables in template and styles
 	const sourceScript = language.scripts.get(asScriptId(fileName));
 	const root = sourceScript?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const blocks = [
-			root.sfc.template,
-			...root.sfc.styles,
-		];
-		const ranges = blocks.filter(Boolean).map(block =>
-			[
-				block!.startTagEnd,
-				block!.endTagStart,
-			] as const
-		);
+		const blocks = [root.sfc.template, ...root.sfc.styles];
+		const ranges = blocks
+			.filter(Boolean)
+			.map((block) => [block!.startTagEnd, block!.endTagStart] as const);
 
 		if (ranges.some(([start, end]) => position >= start && position <= end)) {
 			const globalKinds = new Set(['var', 'function', 'module']);
@@ -614,12 +601,12 @@ export function resolveCompletionResult<T>(
 				globalsOrKeywords + '1',
 			]);
 
-			result.entries = result.entries.filter(entry =>
-				!(entry.kind === 'const' && entry.name in vueOptions.macros) && (
-					!globalKinds.has(entry.kind)
-					|| !sortTexts.has(entry.sortText)
-					|| isGloballyAllowed(entry.name)
-				)
+			result.entries = result.entries.filter(
+				(entry) =>
+					!(entry.kind === 'const' && entry.name in vueOptions.macros) &&
+					(!globalKinds.has(entry.kind) ||
+						!sortTexts.has(entry.sortText) ||
+						isGloballyAllowed(entry.name)),
 			);
 		}
 	}
@@ -656,21 +643,21 @@ export function resolveCompletionResult<T>(
 }
 
 export type VueCompletionData =
-	| ts.CompletionEntryData & {
-		__vue__componentAutoImport?: {
-			oldName: string;
-			newName: string;
-		};
-		__vue__autoImport?: {
-			fileName: string;
-		};
-		__vue__autoImportSuggestions?: {
-			fileName: string;
-			position: number;
-			entryName: string;
-			source: string | undefined;
-		};
-	}
+	| (ts.CompletionEntryData & {
+			__vue__componentAutoImport?: {
+				oldName: string;
+				newName: string;
+			};
+			__vue__autoImport?: {
+				fileName: string;
+			};
+			__vue__autoImportSuggestions?: {
+				fileName: string;
+				position: number;
+				entryName: string;
+				source: string | undefined;
+			};
+	  })
 	| undefined;
 
 export function resolveCompletionEntryDetails(

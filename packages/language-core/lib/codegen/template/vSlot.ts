@@ -33,8 +33,7 @@ export function* generateVSlot(
 				false,
 				true,
 			);
-		}
-		else {
+		} else {
 			const token = yield* startBoundary(
 				'template',
 				slotDir.loc.start.offset,
@@ -43,8 +42,7 @@ export function* generateVSlot(
 			yield `default`;
 			yield endBoundary(token, slotDir.loc.start.offset + (slotDir.rawName?.length ?? 0));
 		}
-	}
-	else {
+	} else {
 		yield `const { `;
 		// #932: reference for implicit default slot
 		const token = yield* startBoundary('template', node.loc.start.offset, codeFeatures.navigation);
@@ -55,7 +53,11 @@ export function* generateVSlot(
 
 	const endScope = ctx.startScope();
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const slotAst = getTypeScriptAST(options.typescript, options.template, `(${slotDir.exp.content}) => {}`);
+		const slotAst = getTypeScriptAST(
+			options.typescript,
+			options.template,
+			`(${slotDir.exp.content}) => {}`,
+		);
 		yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
 		ctx.declare(...collectBindingNames(options.typescript, slotAst, slotAst));
 	}
@@ -74,13 +76,12 @@ export function* generateVSlot(
 			yield [
 				'',
 				'template',
-				slotDir.loc.start.offset + (
-					slotDir.loc.source.startsWith('#')
+				slotDir.loc.start.offset +
+					(slotDir.loc.source.startsWith('#')
 						? '#'.length
 						: slotDir.loc.source.startsWith('v-slot:')
-						? 'v-slot:'.length
-						: 0
-				),
+							? 'v-slot:'.length
+							: 0),
 				codeFeatures.completion,
 			];
 			yield `'/* empty slot name completion */]${endOfLine}`;
@@ -98,21 +99,27 @@ function* generateSlotParameters(
 ): Generator<Code> {
 	const { typescript: ts } = options;
 	const statement = ast.statements[0];
-	if (!statement || !ts.isExpressionStatement(statement) || !ts.isArrowFunction(statement.expression)) {
+	if (
+		!statement ||
+		!ts.isExpressionStatement(statement) ||
+		!ts.isArrowFunction(statement.expression)
+	) {
 		return;
 	}
 
 	const { expression } = statement;
 	const startOffset = exp.loc.start.offset - 1;
 	const types: (Code | null)[] = [];
-	const interpolation = [...generateInterpolation(
-		options,
-		ctx,
-		options.template,
-		codeFeatures.all,
-		ast.text,
-		startOffset,
-	)];
+	const interpolation = [
+		...generateInterpolation(
+			options,
+			ctx,
+			options.template,
+			codeFeatures.all,
+			ast.text,
+			startOffset,
+		),
+	];
 
 	replaceSourceRange(interpolation, 'template', startOffset, startOffset + `(`.length);
 	replaceSourceRange(
@@ -131,8 +138,7 @@ function* generateSlotParameters(
 				codeFeatures.all,
 			]);
 			replaceSourceRange(interpolation, 'template', startOffset + name.end, startOffset + type.end);
-		}
-		else {
+		} else {
 			types.push(null);
 		}
 	}
@@ -141,11 +147,11 @@ function* generateSlotParameters(
 	yield* interpolation;
 	yield `] = __VLS_vSlot(${slotVar}!`;
 
-	if (types.some(t => t)) {
+	if (types.some((t) => t)) {
 		yield `, `;
 		const token = yield* startBoundary('template', exp.loc.start.offset, codeFeatures.verification);
 		yield `(`;
-		yield* types.flatMap(type => type ? [`_`, type, `, `] : `_, `);
+		yield* types.flatMap((type) => (type ? [`_`, type, `, `] : `_, `));
 		yield `) => [] as any`;
 		yield endBoundary(token, exp.loc.end.offset);
 	}

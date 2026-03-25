@@ -4,9 +4,9 @@ import { resolveEmbeddedCode } from '../utils';
 const twoslashTemplateReg = /<!--\s*\^\?\s*-->/g;
 const twoslashScriptReg = /(?<=^|\n)\s*\/\/\s*\^\?/g;
 
-export function create(
-	{ getQuickInfoAtPosition }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	getQuickInfoAtPosition,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	return {
 		name: 'vue-twoslash-queries',
 		capabilities: {
@@ -23,10 +23,15 @@ export function create(
 					const hoverOffsets: [Position, number][] = [];
 					const inlayHints: InlayHint[] = [];
 					const twoslashReg = info.code.id === 'template' ? twoslashTemplateReg : twoslashScriptReg;
-					const sourceDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
+					const sourceDocument = context.documents.get(
+						info.script.id,
+						info.script.languageId,
+						info.script.snapshot,
+					);
 
 					for (const pointer of document.getText(range).matchAll(twoslashReg)) {
-						const offset = pointer.index + pointer[0].indexOf('^?') + document.offsetAt(range.start);
+						const offset =
+							pointer.index + pointer[0].indexOf('^?') + document.offsetAt(range.start);
 						const position = document.positionAt(offset);
 						hoverOffsets.push([
 							position,
@@ -46,7 +51,10 @@ export function create(
 							);
 							if (quickInfo) {
 								inlayHints.push({
-									position: { line: pointerPosition.line, character: pointerPosition.character + 2 },
+									position: {
+										line: pointerPosition.line,
+										character: pointerPosition.character + 2,
+									},
 									label: quickInfo,
 									paddingLeft: true,
 									paddingRight: false,

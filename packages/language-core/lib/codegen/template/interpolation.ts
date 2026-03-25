@@ -12,7 +12,10 @@ import type { TemplateCodegenContext } from './context';
 const isLiteralWhitelisted = /*@__PURE__*/ makeMap('true,false,null,this');
 
 export function* generateInterpolation(
-	{ typescript, setupRefs }: {
+	{
+		typescript,
+		setupRefs,
+	}: {
 		typescript: typeof import('typescript');
 		setupRefs: Set<string>;
 	},
@@ -24,18 +27,16 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 ): Generator<Code> {
-	for (
-		const segment of forEachInterpolationSegment(
-			typescript,
-			setupRefs,
-			ctx,
-			block,
-			code,
-			start,
-			prefix,
-			suffix,
-		)
-	) {
+	for (const segment of forEachInterpolationSegment(
+		typescript,
+		setupRefs,
+		ctx,
+		block,
+		code,
+		start,
+		prefix,
+		suffix,
+	)) {
 		if (typeof segment === 'string') {
 			yield segment;
 			continue;
@@ -62,8 +63,8 @@ export function* generateInterpolation(
 				type === 'errorMappingOnly'
 					? codeFeatures.verification
 					: type === 'shorthand'
-					? { ...data, __shorthandExpression: 'js' }
-					: data,
+						? { ...data, __shorthandExpression: 'js' }
+						: data,
 			];
 		}
 		yield addSuffix;
@@ -80,44 +81,35 @@ function* forEachInterpolationSegment(
 	prefix: string,
 	suffix: string,
 ): Generator<
-	[
-		code: string,
-		offset: number,
-		type?: 'errorMappingOnly' | 'shorthand' | 'startEnd',
-	] | string
+	[code: string, offset: number, type?: 'errorMappingOnly' | 'shorthand' | 'startEnd'] | string
 > {
 	const code = prefix + originalCode + suffix;
 
 	let prevEnd = 0;
 
-	for (
-		const [name, offset, isShorthand] of forEachIdentifiers(
-			ts,
-			ctx,
-			block,
-			originalCode,
-			code,
-			prefix,
-		)
-	) {
+	for (const [name, offset, isShorthand] of forEachIdentifiers(
+		ts,
+		ctx,
+		block,
+		originalCode,
+		code,
+		prefix,
+	)) {
 		if (isShorthand) {
 			yield [code.slice(prevEnd, offset + name.length), prevEnd];
 			yield `: `;
-		}
-		else {
+		} else {
 			yield [code.slice(prevEnd, offset), prevEnd, prevEnd > 0 ? undefined : 'startEnd'];
 		}
 
 		if (setupRefs.has(name)) {
 			yield [name, offset];
 			yield `.value`;
-		}
-		else {
+		} else {
 			yield ['', offset, 'errorMappingOnly']; // #1205, #1264
 			if (ctx.dollarVars.has(name)) {
 				yield names.dollars;
-			}
-			else {
+			} else {
 				ctx.recordComponentAccess(block.name, name, start - prefix.length + offset);
 				yield names.ctx;
 			}
@@ -141,9 +133,7 @@ function* forEachIdentifiers(
 	code: string,
 	prefix: string,
 ): Generator<[string, number, boolean]> {
-	if (
-		identifierRegex.test(originalCode) && !shouldIdentifierSkipped(ctx, originalCode)
-	) {
+	if (identifierRegex.test(originalCode) && !shouldIdentifierSkipped(ctx, originalCode)) {
 		yield [originalCode, prefix.length, false];
 		return;
 	}
@@ -168,28 +158,22 @@ function* forEachDeclarations(
 ): Generator<[ts.Identifier, boolean]> {
 	if (ts.isIdentifier(node)) {
 		yield [node, false];
-	}
-	else if (ts.isShorthandPropertyAssignment(node)) {
+	} else if (ts.isShorthandPropertyAssignment(node)) {
 		yield [node.name, true];
-	}
-	else if (ts.isPropertyAccessExpression(node)) {
+	} else if (ts.isPropertyAccessExpression(node)) {
 		yield* forEachDeclarations(ts, node.expression, ast, ctx);
-	}
-	else if (ts.isVariableDeclaration(node)) {
+	} else if (ts.isVariableDeclaration(node)) {
 		ctx.declare(...collectBindingNames(ts, node.name, ast));
 		yield* forEachDeclarationsInBinding(ts, node, ast, ctx);
-	}
-	else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
+	} else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
 		for (const element of node.elements) {
 			if (ts.isBindingElement(element)) {
 				yield* forEachDeclarationsInBinding(ts, element, ast, ctx);
 			}
 		}
-	}
-	else if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+	} else if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
 		yield* forEachDeclarationsInFunction(ts, node, ast, ctx);
-	}
-	else if (ts.isObjectLiteralExpression(node)) {
+	} else if (ts.isObjectLiteralExpression(node)) {
 		for (const prop of node.properties) {
 			if (ts.isPropertyAssignment(prop)) {
 				// fix https://github.com/vuejs/language-tools/issues/1176
@@ -216,15 +200,13 @@ function* forEachDeclarations(
 	// fix https://github.com/vuejs/language-tools/issues/1422
 	else if (ts.isTypeNode(node)) {
 		yield* forEachDeclarationsInTypeNode(ts, node);
-	}
-	else if (ts.isBlock(node)) {
+	} else if (ts.isBlock(node)) {
 		const endScope = ctx.startScope();
 		for (const child of forEachNode(ts, node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx);
 		}
 		endScope();
-	}
-	else {
+	} else {
 		for (const child of forEachNode(ts, node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx);
 		}
@@ -275,22 +257,20 @@ function* forEachDeclarationsInTypeNode(
 			id = id.left;
 		}
 		yield [id, false];
-	}
-	else {
+	} else {
 		for (const child of forEachNode(ts, node)) {
 			yield* forEachDeclarationsInTypeNode(ts, child);
 		}
 	}
 }
 
-function shouldIdentifierSkipped(
-	ctx: TemplateCodegenContext,
-	text: string,
-) {
-	return ctx.scopes.some(scope => scope.has(text))
+function shouldIdentifierSkipped(ctx: TemplateCodegenContext, text: string) {
+	return (
+		ctx.scopes.some((scope) => scope.has(text)) ||
 		// https://github.com/vuejs/core/blob/245230e135152900189f13a4281302de45fdcfaa/packages/compiler-core/src/transforms/transformExpression.ts#L342-L352
-		|| isGloballyAllowed(text)
-		|| isLiteralWhitelisted(text)
-		|| text === 'require'
-		|| text.startsWith('__VLS_');
+		isGloballyAllowed(text) ||
+		isLiteralWhitelisted(text) ||
+		text === 'require' ||
+		text.startsWith('__VLS_')
+	);
 }

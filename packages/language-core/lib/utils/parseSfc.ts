@@ -25,7 +25,7 @@ export function parse(source: string): SFCParseResult {
 		// preserve all whitespaces
 		isPreTag: () => true,
 		parseMode: 'sfc',
-		onError: e => {
+		onError: (e) => {
 			errors.push(e);
 		},
 		comments: true,
@@ -43,12 +43,11 @@ export function parse(source: string): SFCParseResult {
 		slotted: false,
 		shouldForceReload: () => false,
 	};
-	ast.children.forEach(node => {
+	ast.children.forEach((node) => {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			descriptor.comments.push(node.content);
 			return;
-		}
-		else if (node.type !== CompilerDOM.NodeTypes.ELEMENT) {
+		} else if (node.type !== CompilerDOM.NodeTypes.ELEMENT) {
 			return;
 		}
 		switch (node.tag) {
@@ -91,8 +90,7 @@ function createBlock(node: ElementNode, source: string) {
 		start = node.children[0]!.loc.start;
 		end = node.children[node.children.length - 1]!.loc.end;
 		content = source.slice(start.offset, end.offset);
-	}
-	else {
+	} else {
 		const offset = node.loc.source.indexOf(`</`);
 		if (offset > -1) {
 			start = {
@@ -115,32 +113,26 @@ function createBlock(node: ElementNode, source: string) {
 		loc,
 		attrs,
 	};
-	node.props.forEach(p => {
+	node.props.forEach((p) => {
 		if (p.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
 			attrs[p.name] = p.value ? p.value.content || true : true;
 			if (p.name === 'lang') {
 				block.lang = p.value?.content;
-			}
-			else if (p.name === 'src') {
+			} else if (p.name === 'src') {
 				block.__src = parseAttr(p, node);
-			}
-			else if (isScriptBlock(block)) {
+			} else if (isScriptBlock(block)) {
 				if (p.name === 'vapor') {
 					block.setup ??= attrs[p.name];
 					block.__generic ??= true;
-				}
-				else if (p.name === 'setup') {
+				} else if (p.name === 'setup') {
 					block.setup = attrs[p.name];
-				}
-				else if (p.name === 'generic') {
+				} else if (p.name === 'generic') {
 					block.__generic = parseAttr(p, node);
 				}
-			}
-			else if (isStyleBlock(block)) {
+			} else if (isStyleBlock(block)) {
 				if (p.name === 'scoped') {
 					block.scoped = true;
-				}
-				else if (p.name === 'module') {
+				} else if (p.name === 'module') {
 					block.__module = parseAttr(p, node);
 				}
 			}

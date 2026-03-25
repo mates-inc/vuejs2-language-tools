@@ -36,7 +36,8 @@ function* generateWorker(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 ): Generator<Code> {
-	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } = options;
+	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } =
+		options;
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -45,18 +46,22 @@ function* generateWorker(
 		let src = script.src.text;
 		if (src.endsWith('.ts') && !src.endsWith('.d.ts')) {
 			src = src.slice(0, -'.ts'.length) + '.js';
-		}
-		else if (src.endsWith('.tsx')) {
+		} else if (src.endsWith('.tsx')) {
 			src = src.slice(0, -'.tsx'.length) + '.jsx';
 		}
 
 		yield `import __VLS_default from `;
 		const token = yield* startBoundary('main', script.src.offset, {
 			...codeFeatures.all,
-			...src !== script.src.text ? codeFeatures.navigationWithoutRename : {},
+			...(src !== script.src.text ? codeFeatures.navigationWithoutRename : {}),
 		});
 		yield `'`;
-		yield [src.slice(0, script.src.text.length), 'main', script.src.offset, { __combineToken: token }];
+		yield [
+			src.slice(0, script.src.text.length),
+			'main',
+			script.src.offset,
+			{ __combineToken: token },
+		];
 		yield src.slice(script.src.text.length);
 		yield `'`;
 		yield endBoundary(token, script.src.offset + script.src.text.length);
@@ -79,10 +84,9 @@ function* generateWorker(
 				scriptRanges,
 				exportDefault,
 				vueCompilerOptions,
-				selfType = '__VLS_self',
+				(selfType = '__VLS_self'),
 			);
-		}
-		else {
+		} else {
 			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
 			yield `export default ${exportExpression}${endOfLine}`;
 		}
@@ -104,8 +108,7 @@ function* generateWorker(
 					generateTemplate(options, ctx, selfType),
 				),
 			);
-		}
-		else {
+		} else {
 			yield `await (async () => {${newLine}`;
 			yield* generateSetupFunction(
 				options,
@@ -138,8 +141,7 @@ function* generateWorker(
 					generateTemplate(options, ctx),
 				),
 			);
-		}
-		else {
+		} else {
 			// no script block, generate script setup code at root
 			yield* generateSetupFunction(
 				options,
@@ -165,11 +167,12 @@ function* generateWorker(
 				names._export,
 				generateTemplate(options, ctx, names._export),
 			);
-		}
-		else {
+		} else {
 			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
 			yield* generateExportDeclareEqual(script, names._export);
-			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
+			yield vueCompilerOptions.target >= 2.7
+				? `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`
+				: `(await import('${vueCompilerOptions.lib}')).default.extend({})${endOfLine}`;
 			yield* generateTemplate(options, ctx, names._export);
 			yield `export default ${exportExpression}${endOfLine}`;
 		}
@@ -192,26 +195,26 @@ function* generateScriptWithExportDefault(
 
 	let wrapLeft: string | undefined;
 	let wrapRight: string | undefined;
-	if (
-		isObjectLiteral
-		&& vueCompilerOptions.optionsWrapper.length
-	) {
+	if (isObjectLiteral && vueCompilerOptions.optionsWrapper.length) {
 		[wrapLeft, wrapRight] = vueCompilerOptions.optionsWrapper;
-		ctx.inlayHints.push({
-			blockName: script.name,
-			offset: expression.start,
-			setting: 'vue.inlayHints.optionsWrapper',
-			label: wrapLeft || '[Missing optionsWrapper[0]]',
-			tooltip: [
-				'This is virtual code that is automatically wrapped for type support, it does not affect your runtime behavior, you can customize it via `vueCompilerOptions.optionsWrapper` option in tsconfig / jsconfig.',
-				'To hide it, you can set `"vue.inlayHints.optionsWrapper": false` in IDE settings.',
-			].join('\n\n'),
-		}, {
-			blockName: script.name,
-			offset: expression.end,
-			setting: 'vue.inlayHints.optionsWrapper',
-			label: wrapRight || '[Missing optionsWrapper[1]]',
-		});
+		ctx.inlayHints.push(
+			{
+				blockName: script.name,
+				offset: expression.start,
+				setting: 'vue.inlayHints.optionsWrapper',
+				label: wrapLeft || '[Missing optionsWrapper[0]]',
+				tooltip: [
+					'This is virtual code that is automatically wrapped for type support, it does not affect your runtime behavior, you can customize it via `vueCompilerOptions.optionsWrapper` option in tsconfig / jsconfig.',
+					'To hide it, you can set `"vue.inlayHints.optionsWrapper": false` in IDE settings.',
+				].join('\n\n'),
+			},
+			{
+				blockName: script.name,
+				offset: expression.end,
+				setting: 'vue.inlayHints.optionsWrapper',
+				label: wrapRight || '[Missing optionsWrapper[1]]',
+			},
+		);
 	}
 
 	yield* generateSfcBlockSection(script, 0, expression.start, codeFeatures.all);
@@ -226,12 +229,16 @@ function* generateScriptWithExportDefault(
 		yield wrapLeft;
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 		yield wrapRight;
-	}
-	else {
+	} else {
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 	}
 	yield endOfLine;
-	yield* generateSfcBlockSection(script, exportDefault.end, script.content.length, codeFeatures.all);
+	yield* generateSfcBlockSection(
+		script,
+		exportDefault.end,
+		script.content.length,
+		codeFeatures.all,
+	);
 }
 
 function* generateGlobalTypesReference(
@@ -242,15 +249,14 @@ function* generateGlobalTypesReference(
 	if (path.isAbsolute(typesRoot)) {
 		let relativePath = path.relative(path.dirname(fileName), typesRoot);
 		if (
-			relativePath !== typesRoot
-			&& !relativePath.startsWith('./')
-			&& !relativePath.startsWith('../')
+			relativePath !== typesRoot &&
+			!relativePath.startsWith('./') &&
+			!relativePath.startsWith('../')
 		) {
 			relativePath = './' + relativePath;
 		}
 		typesPath = relativePath;
-	}
-	else {
+	} else {
 		typesPath = typesRoot;
 	}
 	yield `/// <reference types=${JSON.stringify(typesPath + '/template-helpers.d.ts')} />${newLine}`;

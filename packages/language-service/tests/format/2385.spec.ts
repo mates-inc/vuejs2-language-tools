@@ -7,5 +7,7 @@ defineFormatTest({
 <script>
 export { }
 </script>
-	`.trim().replace('\n', '\r\n'), // CRLF
+	`
+		.trim()
+		.replace('\n', '\r\n'), // CRLF
 });

@@ -12,8 +12,7 @@ export function* generateIntersectMerge(generates: Iterable<Code>[]): Generator<
 export function* generateSpreadMerge(generates: Iterable<Code>[]): Generator<Code> {
 	if (generates.length === 1) {
 		yield* generates[0]!;
-	}
-	else {
+	} else {
 		yield `{${newLine}`;
 		for (const generate of generates) {
 			yield `...`;

@@ -1,7 +1,7 @@
 import type { TextDocument } from '@volar/language-server';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.js';
 
@@ -21,21 +21,23 @@ import Comp from './module-rename-comp-renamed.vue'
 	const document = await openDocument(server, mainPath, mainContent);
 
 	const diagnosticsBefore = await getSemanticDiagnostics(server, document.uri);
-	expect(diagnosticsBefore.some(diagnostic => diagnostic.code === 2307)).toBe(true);
+	expect(diagnosticsBefore.some((diagnostic) => diagnostic.code === 2307)).toBe(true);
 
 	fs.renameSync(oldComponentPath, newComponentPath);
 	createdFiles.push(newComponentPath);
 
-	await expect.poll(
-		async () => {
-			const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
-			return diagnosticsAfter.some(diagnostic => diagnostic.code === 2307);
-		},
-		{
-			interval: 100,
-			timeout: 5000,
-		},
-	).toBe(false);
+	await expect
+		.poll(
+			async () => {
+				const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
+				return diagnosticsAfter.some((diagnostic) => diagnostic.code === 2307);
+			},
+			{
+				interval: 100,
+				timeout: 5000,
+			},
+		)
+		.toBe(false);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -60,17 +62,24 @@ function createFile(fileName: string, content: string) {
 	createdFiles.push(fileName);
 }
 
-async function openDocument(server: Awaited<ReturnType<typeof getLanguageServer>>, fileName: string, content: string) {
+async function openDocument(
+	server: Awaited<ReturnType<typeof getLanguageServer>>,
+	fileName: string,
+	content: string,
+) {
 	createFile(fileName, content);
 	const uri = URI.file(fileName);
 	const document = await server.open(uri.toString(), 'vue', content);
-	if (openedDocuments.every(doc => doc.uri !== document.uri)) {
+	if (openedDocuments.every((doc) => doc.uri !== document.uri)) {
 		openedDocuments.push(document);
 	}
 	return document;
 }
 
-async function getSemanticDiagnostics(server: Awaited<ReturnType<typeof getLanguageServer>>, uri: string) {
+async function getSemanticDiagnostics(
+	server: Awaited<ReturnType<typeof getLanguageServer>>,
+	uri: string,
+) {
 	const res = await server.tsserver.message({
 		seq: server.nextSeq(),
 		command: 'semanticDiagnosticsSync',

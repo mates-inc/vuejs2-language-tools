@@ -15,10 +15,7 @@ export const tsCodegen = new WeakMap<Sfc, ReturnType<typeof useCodegen>>();
 
 const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
 
-const plugin: VueLanguagePlugin = ({
-	modules: { typescript: ts },
-	vueCompilerOptions,
-}) => {
+const plugin: VueLanguagePlugin = ({ modules: { typescript: ts }, vueCompilerOptions }) => {
 	return {
 		version: 2.2,
 
@@ -31,7 +28,7 @@ const plugin: VueLanguagePlugin = ({
 			if (/script_(js|jsx|ts|tsx)/.test(embeddedFile.id)) {
 				let codegen = tsCodegen.get(sfc);
 				if (!codegen) {
-					tsCodegen.set(sfc, codegen = useCodegen(ts, vueCompilerOptions, fileName, sfc));
+					tsCodegen.set(sfc, (codegen = useCodegen(ts, vueCompilerOptions, fileName, sfc)));
 				}
 				const generatedScript = codegen.getGeneratedScript();
 				embeddedFile.content = [...generatedScript.codes];
@@ -44,8 +41,7 @@ const plugin: VueLanguagePlugin = ({
 		if (sfc.script && sfc.scriptSetup) {
 			if (sfc.scriptSetup.lang !== 'js') {
 				lang = sfc.scriptSetup.lang;
-			}
-			else {
+			} else {
 				lang = sfc.script.lang;
 			}
 		}
@@ -67,7 +63,10 @@ function useCodegen(
 	const getResolvedOptions = computed(() => {
 		const options = parseVueCompilerOptions(sfc.comments);
 		if (options) {
-			const resolver = new CompilerOptionsResolver(ts, () => undefined /* does not support resolving target="auto" */);
+			const resolver = new CompilerOptionsResolver(
+				ts,
+				() => undefined /* does not support resolving target="auto" */,
+			);
 			resolver.addConfig(options, path.dirname(fileName));
 			return resolver.build(vueCompilerOptions);
 		}
@@ -77,13 +76,13 @@ function useCodegen(
 	const getScriptRanges = computed(() =>
 		sfc.script && validLangs.has(sfc.script.lang)
 			? parseScriptRanges(ts, sfc.script.ast, getResolvedOptions())
-			: undefined
+			: undefined,
 	);
 
 	const getScriptSetupRanges = computed(() =>
 		sfc.scriptSetup && validLangs.has(sfc.scriptSetup.lang)
 			? parseScriptSetupRanges(ts, sfc.scriptSetup.ast, getResolvedOptions())
-			: undefined
+			: undefined,
 	);
 
 	const getImportedComponents = computedSet(() => {
@@ -106,7 +105,7 @@ function useCodegen(
 	const getSetupConsts = computedSet(() => {
 		const scriptSetupRanges = getScriptSetupRanges();
 		const names = new Set([
-			...scriptSetupRanges?.defineProps?.destructured?.keys() ?? [],
+			...(scriptSetupRanges?.defineProps?.destructured?.keys() ?? []),
 			...getImportedComponents(),
 		]);
 		const rest = scriptSetupRanges?.defineProps?.destructuredRest;
@@ -118,9 +117,9 @@ function useCodegen(
 
 	const getSetupRefs = computedSet(() => {
 		return new Set(
-			getScriptSetupRanges()?.useTemplateRef
-				.map(({ name }) => name)
-				.filter(name => name !== undefined),
+			getScriptSetupRanges()
+				?.useTemplateRef.map(({ name }) => name)
+				.filter((name) => name !== undefined),
 		);
 	});
 
@@ -131,8 +130,9 @@ function useCodegen(
 	const getSetupSlotsAssignName = computed(() => getScriptSetupRanges()?.defineSlots?.name);
 
 	const getInheritAttrs = computed(() => {
-		const value = getScriptSetupRanges()?.defineOptions?.inheritAttrs
-			?? getScriptRanges()?.exportDefault?.options?.inheritAttrs;
+		const value =
+			getScriptSetupRanges()?.defineOptions?.inheritAttrs ??
+			getScriptRanges()?.exportDefault?.options?.inheritAttrs;
 		return value !== 'false';
 	});
 
@@ -144,13 +144,11 @@ function useCodegen(
 				componentOptions.name.start + 1,
 				componentOptions.name.end - 1,
 			);
-		}
-		else {
+		} else {
 			const { defineOptions } = getScriptSetupRanges() ?? {};
 			if (sfc.scriptSetup && defineOptions?.name) {
 				name = defineOptions.name;
-			}
-			else {
+			} else {
 				const baseName = path.basename(fileName);
 				name = baseName.slice(0, baseName.lastIndexOf('.'));
 			}
@@ -243,12 +241,12 @@ function useCodegen(
 			scriptRanges: getScriptRanges(),
 			scriptSetupRanges: getScriptSetupRanges(),
 			templateAndStyleTypes: new Set([
-				...getGeneratedTemplate()?.generatedTypes ?? [],
-				...getGeneratedStyle()?.generatedTypes ?? [],
+				...(getGeneratedTemplate()?.generatedTypes ?? []),
+				...(getGeneratedStyle()?.generatedTypes ?? []),
 			]),
 			templateAndStyleCodes: [
-				...getGeneratedStyle()?.codes ?? [],
-				...getGeneratedTemplate()?.codes ?? [],
+				...(getGeneratedStyle()?.codes ?? []),
+				...(getGeneratedTemplate()?.codes ?? []),
 			],
 		});
 	});

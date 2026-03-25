@@ -2,22 +2,20 @@
 // @see https://github.com/antfu/vscode-ext-gen
 
 // Meta info
-export const publisher = 'Vue';
-export const name = 'volar';
-export const version = '3.2.6';
-export const displayName = 'Vue (Official)';
-export const description = 'Language Support for Vue';
+export const publisher = 'mates-inc';
+export const name = 'vue2-language-tools';
+export const version = '1.0.0-alpha';
+export const displayName = 'Vue 2 Language Tools';
+export const description = 'Internal VS Code extension for legacy Vue 2 projects at @mates-inc';
 export const extensionId = `${publisher}.${name}`;
 
 /**
  * Type union of all commands
  */
-export type CommandKey =
-	| 'vue.welcome'
-	| 'vue.action.restartServer';
+export type CommandKey = 'vue.welcome' | 'vue.action.restartServer';
 
 /**
- * Commands map registered by `Vue.volar`
+ * Commands map registered by `mates-inc.vue2-language-tools`
  */
 export const commands = {
 	/**
@@ -35,14 +33,10 @@ export const commands = {
 /**
  * Type union of all languages
  */
-export type LanguageKey =
-	| 'vue'
-	| 'markdown'
-	| 'html'
-	| 'jade';
+export type LanguageKey = 'vue' | 'markdown' | 'html' | 'jade';
 
 /**
- * Languages map registed by `Vue.volar`
+ * Languages map registed by `mates-inc.vue2-language-tools`
  */
 export const languages = {
 	vue: 'vue',
@@ -90,8 +84,16 @@ export interface ConfigKeyTypeMap {
 	'vue.server.includeLanguages': string[];
 	'vue.codeActions.askNewComponentName': boolean;
 	'vue.hover.rich': boolean;
-	'vue.suggest.componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
-	'vue.suggest.propNameCasing': 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
+	'vue.suggest.componentNameCasing':
+		| 'preferKebabCase'
+		| 'preferPascalCase'
+		| 'alwaysKebabCase'
+		| 'alwaysPascalCase';
+	'vue.suggest.propNameCasing':
+		| 'preferKebabCase'
+		| 'preferCamelCase'
+		| 'alwaysKebabCase'
+		| 'alwaysCamelCase';
 	'vue.suggest.defineAssignment': boolean;
 	'vue.autoInsert.dotValue': boolean;
 	'vue.autoInsert.bracketSpacing': boolean;
@@ -153,8 +155,16 @@ export interface ConfigShorthandTypeMap {
 	serverIncludeLanguages: string[];
 	codeActionsAskNewComponentName: boolean;
 	hoverRich: boolean;
-	suggestComponentNameCasing: 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
-	suggestPropNameCasing: 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
+	suggestComponentNameCasing:
+		| 'preferKebabCase'
+		| 'preferPascalCase'
+		| 'alwaysKebabCase'
+		| 'alwaysPascalCase';
+	suggestPropNameCasing:
+		| 'preferKebabCase'
+		| 'preferCamelCase'
+		| 'alwaysKebabCase'
+		| 'alwaysCamelCase';
 	suggestDefineAssignment: boolean;
 	autoInsertDotValue: boolean;
 	autoInsertBracketSpacing: boolean;
@@ -185,7 +195,7 @@ export interface ConfigItem<T extends keyof ConfigKeyTypeMap> {
 }
 
 /**
- * Configs map registered by `Vue.volar`
+ * Configs map registered by `mates-inc.vue2-language-tools`
  */
 export const configs = {
 	/**
@@ -424,8 +434,16 @@ export interface ScopedConfigKeyTypeMap {
 	'server.includeLanguages': string[];
 	'codeActions.askNewComponentName': boolean;
 	'hover.rich': boolean;
-	'suggest.componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
-	'suggest.propNameCasing': 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
+	'suggest.componentNameCasing':
+		| 'preferKebabCase'
+		| 'preferPascalCase'
+		| 'alwaysKebabCase'
+		| 'alwaysPascalCase';
+	'suggest.propNameCasing':
+		| 'preferKebabCase'
+		| 'preferCamelCase'
+		| 'alwaysKebabCase'
+		| 'alwaysCamelCase';
 	'suggest.defineAssignment': boolean;
 	'autoInsert.dotValue': boolean;
 	'autoInsert.bracketSpacing': boolean;
@@ -482,55 +500,59 @@ export const scopedConfigs = {
 };
 
 export interface NestedConfigs {
-	'vue': {
-		'trace': {
-			'server': 'off' | 'messages' | 'verbose';
+	vue: {
+		trace: {
+			server: 'off' | 'messages' | 'verbose';
 		};
-		'editor': {
-			'focusMode': boolean;
-			'reactivityVisualization': boolean;
-			'templateInterpolationDecorators': boolean;
+		editor: {
+			focusMode: boolean;
+			reactivityVisualization: boolean;
+			templateInterpolationDecorators: boolean;
 		};
-		'server': {
-			'path': string | undefined;
-			'includeLanguages': string[];
+		server: {
+			path: string | undefined;
+			includeLanguages: string[];
 		};
-		'codeActions': {
-			'askNewComponentName': boolean;
+		codeActions: {
+			askNewComponentName: boolean;
 		};
-		'hover': {
-			'rich': boolean;
+		hover: {
+			rich: boolean;
 		};
-		'suggest': {
-			'componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
-			'propNameCasing': 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
-			'defineAssignment': boolean;
+		suggest: {
+			componentNameCasing:
+				| 'preferKebabCase'
+				| 'preferPascalCase'
+				| 'alwaysKebabCase'
+				| 'alwaysPascalCase';
+			propNameCasing: 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
+			defineAssignment: boolean;
 		};
-		'autoInsert': {
-			'dotValue': boolean;
-			'bracketSpacing': boolean;
+		autoInsert: {
+			dotValue: boolean;
+			bracketSpacing: boolean;
 		};
-		'inlayHints': {
-			'destructuredProps': boolean;
-			'missingProps': boolean;
-			'inlineHandlerLeading': boolean;
-			'optionsWrapper': boolean;
-			'vBindShorthand': boolean;
+		inlayHints: {
+			destructuredProps: boolean;
+			missingProps: boolean;
+			inlineHandlerLeading: boolean;
+			optionsWrapper: boolean;
+			vBindShorthand: boolean;
 		};
-		'format': {
-			'template': {
-				'initialIndent': boolean;
-				'enabled': boolean;
+		format: {
+			template: {
+				initialIndent: boolean;
+				enabled: boolean;
 			};
-			'script': {
-				'initialIndent': boolean;
-				'enabled': boolean;
+			script: {
+				initialIndent: boolean;
+				enabled: boolean;
 			};
-			'style': {
-				'initialIndent': boolean;
-				'enabled': boolean;
+			style: {
+				initialIndent: boolean;
+				enabled: boolean;
 			};
-			'wrapAttributes':
+			wrapAttributes:
 				| 'auto'
 				| 'force'
 				| 'force-aligned'
@@ -543,54 +565,58 @@ export interface NestedConfigs {
 }
 
 export interface NestedScopedConfigs {
-	'trace': {
-		'server': 'off' | 'messages' | 'verbose';
+	trace: {
+		server: 'off' | 'messages' | 'verbose';
 	};
-	'editor': {
-		'focusMode': boolean;
-		'reactivityVisualization': boolean;
-		'templateInterpolationDecorators': boolean;
+	editor: {
+		focusMode: boolean;
+		reactivityVisualization: boolean;
+		templateInterpolationDecorators: boolean;
 	};
-	'server': {
-		'path': string | undefined;
-		'includeLanguages': string[];
+	server: {
+		path: string | undefined;
+		includeLanguages: string[];
 	};
-	'codeActions': {
-		'askNewComponentName': boolean;
+	codeActions: {
+		askNewComponentName: boolean;
 	};
-	'hover': {
-		'rich': boolean;
+	hover: {
+		rich: boolean;
 	};
-	'suggest': {
-		'componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
-		'propNameCasing': 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
-		'defineAssignment': boolean;
+	suggest: {
+		componentNameCasing:
+			| 'preferKebabCase'
+			| 'preferPascalCase'
+			| 'alwaysKebabCase'
+			| 'alwaysPascalCase';
+		propNameCasing: 'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase';
+		defineAssignment: boolean;
 	};
-	'autoInsert': {
-		'dotValue': boolean;
-		'bracketSpacing': boolean;
+	autoInsert: {
+		dotValue: boolean;
+		bracketSpacing: boolean;
 	};
-	'inlayHints': {
-		'destructuredProps': boolean;
-		'missingProps': boolean;
-		'inlineHandlerLeading': boolean;
-		'optionsWrapper': boolean;
-		'vBindShorthand': boolean;
+	inlayHints: {
+		destructuredProps: boolean;
+		missingProps: boolean;
+		inlineHandlerLeading: boolean;
+		optionsWrapper: boolean;
+		vBindShorthand: boolean;
 	};
-	'format': {
-		'template': {
-			'initialIndent': boolean;
-			'enabled': boolean;
+	format: {
+		template: {
+			initialIndent: boolean;
+			enabled: boolean;
 		};
-		'script': {
-			'initialIndent': boolean;
-			'enabled': boolean;
+		script: {
+			initialIndent: boolean;
+			enabled: boolean;
 		};
-		'style': {
-			'initialIndent': boolean;
-			'enabled': boolean;
+		style: {
+			initialIndent: boolean;
+			enabled: boolean;
 		};
-		'wrapAttributes':
+		wrapAttributes:
 			| 'auto'
 			| 'force'
 			| 'force-aligned'

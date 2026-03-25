@@ -73,29 +73,29 @@ export function parseScriptSetupRanges(
 	const text = sourceFile.text;
 
 	const leadingCommentRanges = ts.getLeadingCommentRanges(text, 0)?.reverse() ?? [];
-	const leadingCommentEndOffset = leadingCommentRanges.find(
-		range => tsCheckReg.test(text.slice(range.pos, range.end)),
-	)?.end ?? 0;
+	const leadingCommentEndOffset =
+		leadingCommentRanges.find((range) => tsCheckReg.test(text.slice(range.pos, range.end)))?.end ??
+		0;
 
 	let { bindings, components } = parseBindingRanges(ts, sourceFile, vueCompilerOptions.extensions);
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 
-	ts.forEachChild(sourceFile, node => {
+	ts.forEachChild(sourceFile, (node) => {
 		if (
-			foundNonImportExportNode
-			|| ts.isImportDeclaration(node)
-			|| ts.isExportDeclaration(node)
-			|| ts.isEmptyStatement(node)
+			foundNonImportExportNode ||
+			ts.isImportDeclaration(node) ||
+			ts.isExportDeclaration(node) ||
+			ts.isEmptyStatement(node) ||
 			// fix https://github.com/vuejs/language-tools/issues/1223
-			|| ts.isImportEqualsDeclaration(node)
+			ts.isImportEqualsDeclaration(node)
 		) {
 			return;
 		}
 
 		if (
-			(ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
-			&& node.modifiers?.some(mod => mod.kind === ts.SyntaxKind.ExportKeyword)
+			(ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) &&
+			node.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword)
 		) {
 			return;
 		}
@@ -104,16 +104,15 @@ export function parseScriptSetupRanges(
 		if (commentRanges?.length) {
 			const commentRange = commentRanges.sort((a, b) => a.pos - b.pos)[0]!;
 			importSectionEndOffset = commentRange.pos;
-		}
-		else {
+		} else {
 			importSectionEndOffset = getStartEnd(ts, node, sourceFile).start;
 		}
 		foundNonImportExportNode = true;
 	});
-	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
+	ts.forEachChild(sourceFile, (node) => visitNode(node, [sourceFile]));
 
-	const templateRefNames = new Set(useTemplateRef.map(ref => ref.name));
-	bindings = bindings.filter(range => {
+	const templateRefNames = new Set(useTemplateRef.map((ref) => ref.name));
+	bindings = bindings.filter((range) => {
 		const name = text.slice(range.start, range.end);
 		return !templateRefNames.has(name);
 	});
@@ -138,10 +137,7 @@ export function parseScriptSetupRanges(
 
 	function visitNode(node: ts.Node, parents: ts.Node[]) {
 		const parent = parents[parents.length - 1]!;
-		if (
-			ts.isCallExpression(node)
-			&& ts.isIdentifier(node.expression)
-		) {
+		if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
 			const callText = _getNodeText(node.expression);
 			if (vueCompilerOptions.macros.defineModel.includes(callText)) {
 				let localName: TextRange | undefined;
@@ -169,12 +165,10 @@ export function parseScriptSetupRanges(
 				if (node.arguments.length >= 2) {
 					propName = node.arguments[0];
 					options = node.arguments[1];
-				}
-				else if (node.arguments.length >= 1) {
+				} else if (node.arguments.length >= 1) {
 					if (ts.isStringLiteralLike(node.arguments[0]!)) {
 						propName = node.arguments[0];
-					}
-					else {
+					} else {
 						options = node.arguments[0];
 					}
 				}
@@ -187,11 +181,12 @@ export function parseScriptSetupRanges(
 						const text = _getNodeText(property.name);
 						if (text === 'type') {
 							runtimeType = _getStartEnd(property.initializer);
-						}
-						else if (text === 'default') {
+						} else if (text === 'default') {
 							defaultValue = _getStartEnd(property.initializer);
-						}
-						else if (text === 'required' && property.initializer.kind === ts.SyntaxKind.TrueKeyword) {
+						} else if (
+							text === 'required' &&
+							property.initializer.kind === ts.SyntaxKind.TrueKeyword
+						) {
 							required = true;
 						}
 					}
@@ -213,8 +208,7 @@ export function parseScriptSetupRanges(
 					comments: getClosestMultiLineCommentRange(ts, node, parents, sourceFile),
 					arg: _getStartEnd(node),
 				});
-			}
-			else if (vueCompilerOptions.macros.defineProps.includes(callText)) {
+			} else if (vueCompilerOptions.macros.defineProps.includes(callText)) {
 				defineProps = {
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
@@ -226,31 +220,27 @@ export function parseScriptSetupRanges(
 						const name = _getNodeText(id);
 						if (isRest) {
 							defineProps.destructuredRest = name;
-						}
-						else {
+						} else {
 							defineProps.destructured.set(name, initializer);
 						}
 					}
-				}
-				else if (
-					ts.isCallExpression(parent)
-					&& vueCompilerOptions.macros.withDefaults.includes(_getNodeText(parent.expression))
+				} else if (
+					ts.isCallExpression(parent) &&
+					vueCompilerOptions.macros.withDefaults.includes(_getNodeText(parent.expression))
 				) {
 					const grand = parents.at(-2);
 					if (grand && ts.isVariableDeclaration(grand)) {
 						defineProps.name = _getNodeText(grand.name);
 					}
 				}
-			}
-			else if (vueCompilerOptions.macros.withDefaults.includes(callText)) {
+			} else if (vueCompilerOptions.macros.withDefaults.includes(callText)) {
 				const [, arg] = node.arguments;
 				withDefaults = {
 					callExp: _getStartEnd(node),
 					exp: _getStartEnd(node.expression),
 					arg: arg ? _getStartEnd(arg) : undefined,
 				};
-			}
-			else if (vueCompilerOptions.macros.defineEmits.includes(callText)) {
+			} else if (vueCompilerOptions.macros.defineEmits.includes(callText)) {
 				defineEmits = {
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
@@ -266,20 +256,17 @@ export function parseScriptSetupRanges(
 						}
 					}
 				}
-			}
-			else if (vueCompilerOptions.macros.defineSlots.includes(callText)) {
+			} else if (vueCompilerOptions.macros.defineSlots.includes(callText)) {
 				defineSlots = {
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
 				};
-			}
-			else if (vueCompilerOptions.macros.defineExpose.includes(callText)) {
+			} else if (vueCompilerOptions.macros.defineExpose.includes(callText)) {
 				defineExpose = parseCallExpression(node);
-			}
-			else if (
-				vueCompilerOptions.macros.defineOptions.includes(callText)
-				&& node.arguments.length
-				&& ts.isObjectLiteralExpression(node.arguments[0]!)
+			} else if (
+				vueCompilerOptions.macros.defineOptions.includes(callText) &&
+				node.arguments.length &&
+				ts.isObjectLiteralExpression(node.arguments[0]!)
 			) {
 				defineOptions = {};
 				const obj = node.arguments[0];
@@ -288,31 +275,26 @@ export function parseScriptSetupRanges(
 						const name = _getNodeText(prop.name);
 						if (name === 'inheritAttrs') {
 							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
-						}
-						else if (name === 'name' && ts.isStringLiteral(prop.initializer)) {
+						} else if (name === 'name' && ts.isStringLiteral(prop.initializer)) {
 							defineOptions.name = prop.initializer.text;
 						}
 					}
 				}
-			}
-			else if (vueCompilerOptions.composables.useAttrs.includes(callText)) {
+			} else if (vueCompilerOptions.composables.useAttrs.includes(callText)) {
 				useAttrs.push(parseCallExpression(node));
-			}
-			else if (vueCompilerOptions.composables.useCssModule.includes(callText)) {
+			} else if (vueCompilerOptions.composables.useCssModule.includes(callText)) {
 				useCssModule.push(parseCallExpression(node));
-			}
-			else if (vueCompilerOptions.composables.useSlots.includes(callText)) {
+			} else if (vueCompilerOptions.composables.useSlots.includes(callText)) {
 				useSlots.push(parseCallExpression(node));
-			}
-			else if (
-				vueCompilerOptions.composables.useTemplateRef.includes(callText)
-				&& !node.typeArguments?.length
+			} else if (
+				vueCompilerOptions.composables.useTemplateRef.includes(callText) &&
+				!node.typeArguments?.length
 			) {
 				useTemplateRef.push(parseCallExpressionAssignment(node, parent));
 			}
 		}
 
-		ts.forEachChild(node, child => {
+		ts.forEachChild(node, (child) => {
 			if (ts.isFunctionLike(node)) {
 				return;
 			}
@@ -333,9 +315,10 @@ export function parseScriptSetupRanges(
 
 	function parseCallExpressionAssignment(node: ts.CallExpression, parent: ts.Node) {
 		return {
-			name: ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)
-				? _getNodeText(parent.name)
-				: undefined,
+			name:
+				ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)
+					? _getNodeText(parent.name)
+					: undefined,
 			...parseCallExpression(node),
 		};
 	}
@@ -359,7 +342,7 @@ function getStatementRange(
 	for (let i = parents.length - 1; i >= 0; i--) {
 		const statement = parents[i]!;
 		if (ts.isStatement(statement)) {
-			ts.forEachChild(statement, child => {
+			ts.forEachChild(statement, (child) => {
 				const range = getStartEnd(ts, child, ast);
 				statementRange ??= range;
 				statementRange.end = range.end;

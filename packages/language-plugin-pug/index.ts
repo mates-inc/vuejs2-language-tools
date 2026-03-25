@@ -15,10 +15,12 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 
 		getEmbeddedCodes(_fileName, sfc) {
 			if (sfc.template?.lang === 'pug') {
-				return [{
-					id: 'template',
-					lang: sfc.template.lang,
-				}];
+				return [
+					{
+						id: 'template',
+						lang: sfc.template.lang,
+					},
+				];
 			}
 			return [];
 		},
@@ -53,13 +55,13 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 				const minIndent = calculateMinIndent(template);
 				if (minIndent === 0) {
 					parsed = baseParse(template);
-				}
-				else {
+				} else {
 					parsed = baseParse(`template\n${template}`);
 					baseOffset = 'template\n'.length;
-					parsed.htmlCode = ' '.repeat('<template>'.length)
-						+ parsed.htmlCode.slice('<template>'.length, -'</template>'.length)
-						+ ' '.repeat('</template>'.length);
+					parsed.htmlCode =
+						' '.repeat('<template>'.length) +
+						parsed.htmlCode.slice('<template>'.length, -'</template>'.length) +
+						' '.repeat('</template>'.length);
 				}
 
 				const map = new SourceMap(parsed.mappings);
@@ -76,8 +78,8 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 					onError(error) {
 						// #5099
 						if (
-							error.code === 2 satisfies CompilerDOM.ErrorCodes.DUPLICATE_ATTRIBUTE
-							&& classRegex.test(parsed.htmlCode.slice(error.loc?.start.offset))
+							error.code === (2 satisfies CompilerDOM.ErrorCodes.DUPLICATE_ATTRIBUTE) &&
+							classRegex.test(parsed.htmlCode.slice(error.loc?.start.offset))
 						) {
 							return;
 						}
@@ -131,7 +133,7 @@ export = plugin;
 
 function calculateMinIndent(s: string) {
 	const lines = s.split('\n');
-	const minIndent = lines.reduce(function(minIndent, line) {
+	const minIndent = lines.reduce(function (minIndent, line) {
 		if (line.trim() === '') {
 			return minIndent;
 		}

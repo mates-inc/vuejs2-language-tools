@@ -1,6 +1,11 @@
 /// <reference types="@volar/typescript" />
 
-import { isCompletionEnabled, type Language, type SourceScript, type VueVirtualCode } from '@vue/language-core';
+import {
+	isCompletionEnabled,
+	type Language,
+	type SourceScript,
+	type VueVirtualCode,
+} from '@vue/language-core';
 import type * as ts from 'typescript';
 
 export function isRefAtPosition(
@@ -12,7 +17,8 @@ export function isRefAtPosition(
 	position: number,
 	leadingOffset: number = 0,
 ): boolean {
-	const serviceScript = sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+	const serviceScript =
+		sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
 	if (!serviceScript) {
 		return false;
 	}
@@ -48,24 +54,24 @@ export function isRefAtPosition(
 	const type = checker.getTypeAtLocation(node);
 	const props = type.getProperties();
 
-	return props.some(prop =>
-		prop.declarations?.some(decl =>
-			ts.isPropertySignature(decl)
-			&& ts.isComputedPropertyName(decl.name)
-			&& ts.isIdentifier(decl.name.expression)
-			&& decl.name.expression.text === 'RefSymbol'
-		)
+	return props.some((prop) =>
+		prop.declarations?.some(
+			(decl) =>
+				ts.isPropertySignature(decl) &&
+				ts.isComputedPropertyName(decl.name) &&
+				ts.isIdentifier(decl.name.expression) &&
+				decl.name.expression.text === 'RefSymbol',
+		),
 	);
 
 	function findPositionIdentifier(sourceFile: ts.SourceFile, node: ts.Node, offset: number) {
 		let result: ts.Node | undefined;
 
-		node.forEachChild(child => {
+		node.forEachChild((child) => {
 			if (!result) {
 				if (child.end === offset && ts.isIdentifier(child)) {
 					result = child;
-				}
-				else if (child.end >= offset && child.getStart(sourceFile) < offset) {
+				} else if (child.end >= offset && child.getStart(sourceFile) < offset) {
 					result = findPositionIdentifier(sourceFile, child, offset);
 				}
 			}

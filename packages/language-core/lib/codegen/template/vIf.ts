@@ -14,37 +14,38 @@ export function* generateVIf(
 	node: CompilerDOM.IfNode,
 ): Generator<Code> {
 	const originalBlockConditionsLength = ctx.blockConditions.length;
-	const isFragment = node.codegenNode
-		&& 'consequent' in node.codegenNode
-		&& 'tag' in node.codegenNode.consequent
-		&& node.codegenNode.consequent.tag === CompilerDOM.FRAGMENT;
+	const isFragment =
+		node.codegenNode &&
+		'consequent' in node.codegenNode &&
+		'tag' in node.codegenNode.consequent &&
+		node.codegenNode.consequent.tag === CompilerDOM.FRAGMENT;
 
 	for (let i = 0; i < node.branches.length; i++) {
 		const branch = node.branches[i]!;
 
 		if (i === 0) {
 			yield `if `;
-		}
-		else if (branch.condition) {
+		} else if (branch.condition) {
 			yield `else if `;
-		}
-		else {
+		} else {
 			yield `else `;
 		}
 
 		let addedBlockCondition = false;
 
 		if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-			const codes = [...generateInterpolation(
-				options,
-				ctx,
-				options.template,
-				codeFeatures.all,
-				branch.condition.content,
-				branch.condition.loc.start.offset,
-				`(`,
-				`)`,
-			)];
+			const codes = [
+				...generateInterpolation(
+					options,
+					ctx,
+					options.template,
+					codeFeatures.all,
+					branch.condition.content,
+					branch.condition.loc.start.offset,
+					`(`,
+					`)`,
+				),
+			];
 			yield* codes;
 			ctx.blockConditions.push(toString(codes));
 			addedBlockCondition = true;
@@ -58,7 +59,8 @@ export function* generateVIf(
 		yield `}${newLine}`;
 
 		if (addedBlockCondition) {
-			ctx.blockConditions[ctx.blockConditions.length - 1] = `!${ctx.blockConditions[ctx.blockConditions.length - 1]}`;
+			ctx.blockConditions[ctx.blockConditions.length - 1] =
+				`!${ctx.blockConditions[ctx.blockConditions.length - 1]}`;
 		}
 	}
 

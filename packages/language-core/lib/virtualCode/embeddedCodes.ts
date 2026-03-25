@@ -17,11 +17,7 @@ export class VueEmbeddedCode {
 	) {}
 }
 
-export function useEmbeddedCodes(
-	plugins: VueLanguagePluginReturn[],
-	fileName: string,
-	sfc: Sfc,
-) {
+export function useEmbeddedCodes(plugins: VueLanguagePluginReturn[], fileName: string, sfc: Sfc) {
 	const getNameToBlockMap = computed(() => {
 		const blocks: Record<string, SfcBlock> = {};
 		if (sfc.template) {
@@ -47,22 +43,20 @@ export function useEmbeddedCodes(
 		const result: VirtualCode[] = [];
 		const idToCodeMap = new Map<string, VirtualCode>();
 		const virtualCodes = pluginsResult
-			.map(getPluginResult => getPluginResult())
+			.map((getPluginResult) => getPluginResult())
 			.flat()
-			.map(
-				({ code, snapshot, mappings }) => {
-					const virtualCode: VirtualCode = {
-						id: code.id,
-						languageId: resolveCommonLanguageId(code.lang),
-						linkedCodeMappings: code.linkedCodeMappings,
-						snapshot,
-						mappings,
-						embeddedCodes: [],
-					};
-					idToCodeMap.set(code.id, virtualCode);
-					return [code.parentCodeId, virtualCode] as const;
-				},
-			);
+			.map(({ code, snapshot, mappings }) => {
+				const virtualCode: VirtualCode = {
+					id: code.id,
+					languageId: resolveCommonLanguageId(code.lang),
+					linkedCodeMappings: code.linkedCodeMappings,
+					snapshot,
+					mappings,
+					embeddedCodes: [],
+				};
+				idToCodeMap.set(code.id, virtualCode);
+				return [code.parentCodeId, virtualCode] as const;
+			});
 
 		for (const [parentCodeId, virtualCode] of virtualCodes) {
 			if (!parentCodeId) {
@@ -73,8 +67,7 @@ export function useEmbeddedCodes(
 			if (parent) {
 				parent.embeddedCodes ??= [];
 				parent.embeddedCodes.push(virtualCode);
-			}
-			else {
+			} else {
 				result.push(virtualCode);
 			}
 		}
@@ -85,28 +78,25 @@ export function useEmbeddedCodes(
 	function useEmbeddedCodesForPlugin(plugin: VueLanguagePluginReturn) {
 		const getMap = computed<
 			Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>
-		>(
-			prevMap => {
-				if (!plugin.getEmbeddedCodes) {
-					return new Map();
+		>((prevMap) => {
+			if (!plugin.getEmbeddedCodes) {
+				return new Map();
+			}
+
+			const newCodeList = plugin.getEmbeddedCodes(fileName, sfc);
+			const map = new Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>();
+
+			for (const { id, lang } of newCodeList) {
+				const key = id + '__' + lang;
+				if (prevMap?.has(key)) {
+					map.set(key, prevMap.get(key)!);
+				} else {
+					map.set(key, useEmbeddedCode(id, lang));
 				}
+			}
 
-				const newCodeList = plugin.getEmbeddedCodes(fileName, sfc);
-				const map = new Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>();
-
-				for (const { id, lang } of newCodeList) {
-					const key = id + '__' + lang;
-					if (prevMap?.has(key)) {
-						map.set(key, prevMap.get(key)!);
-					}
-					else {
-						map.set(key, useEmbeddedCode(id, lang));
-					}
-				}
-
-				return map;
-			},
-		);
+			return map;
+		});
 
 		return computed(() => {
 			const result: {
@@ -138,8 +128,7 @@ export function useEmbeddedCodes(
 				}
 				try {
 					plugin.resolveEmbeddedCode(fileName, sfc, code);
-				}
-				catch (e) {
+				} catch (e) {
 					console.error(e);
 				}
 			}
@@ -168,25 +157,22 @@ export function useEmbeddedCodes(
 	}
 
 	function getMappingsForCode(code: VueEmbeddedCode) {
-		const mappings = buildMappings(code.content.map<Code>(segment => {
-			if (typeof segment === 'string') {
-				return segment;
-			}
-			const source = segment[1];
-			if (source === undefined) {
-				return segment;
-			}
-			const block = getNameToBlockMap()[source];
-			if (!block) {
-				return segment;
-			}
-			return [
-				segment[0],
-				undefined,
-				segment[2] + block.startTagEnd,
-				segment[3],
-			];
-		}));
+		const mappings = buildMappings(
+			code.content.map<Code>((segment) => {
+				if (typeof segment === 'string') {
+					return segment;
+				}
+				const source = segment[1];
+				if (source === undefined) {
+					return segment;
+				}
+				const block = getNameToBlockMap()[source];
+				if (!block) {
+					return segment;
+				}
+				return [segment[0], undefined, segment[2] + block.startTagEnd, segment[3]];
+			}),
+		);
 		const newMappings: typeof mappings = [];
 		const tokenMappings = new Map<symbol, Mapping>();
 
@@ -199,8 +185,7 @@ export function useEmbeddedCodes(
 					offsetMapping.sourceOffsets.push(...mapping.sourceOffsets);
 					offsetMapping.generatedOffsets.push(...mapping.generatedOffsets);
 					offsetMapping.lengths.push(...mapping.lengths);
-				}
-				else {
+				} else {
 					tokenMappings.set(token, mapping);
 					newMappings.push(mapping);
 				}
@@ -216,8 +201,7 @@ export function useEmbeddedCodes(
 						lengths: [Number(token.description)],
 						data: undefined,
 					});
-				}
-				else {
+				} else {
 					tokenMappings.set(token, mapping);
 				}
 				continue;

@@ -46,8 +46,7 @@ export function createParsedCommandLineByJson(
 			const obj = ts.convertToObject(configFile, []);
 			const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
 			resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
-		}
-		catch {}
+		} catch {}
 	}
 
 	resolver.addConfig(json?.vueCompilerOptions ?? {}, rootDir);
@@ -93,16 +92,14 @@ export function createParsedCommandLine(
 				const obj = ts.convertToObject(configFile, []);
 				const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
 				resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
-			}
-			catch {}
+			} catch {}
 		}
 
 		return {
 			...parsed,
 			vueOptions: resolver.build(),
 		};
-	}
-	catch {}
+	} catch {}
 
 	return {
 		options: {},
@@ -128,8 +125,7 @@ export class CompilerOptionsResolver {
 				case 'target':
 					if (options[key] === 'auto') {
 						this.target = this.resolveVueVersion(rootDir);
-					}
-					else {
+					} else {
 						this.target = options[key];
 					}
 					break;
@@ -145,8 +141,7 @@ export class CompilerOptionsResolver {
 					if (options[key] !== undefined) {
 						if (path.isAbsolute(options[key])) {
 							this.typesRoot = options[key];
-						}
-						else {
+						} else {
 							this.typesRoot = path.join(rootDir, options[key]);
 						}
 					}
@@ -164,12 +159,10 @@ export class CompilerOptionsResolver {
 									plugin.__moduleConfig = raw;
 									this.plugins.push(plugin);
 								}
-							}
-							else {
+							} else {
 								console.warn('[Vue] Load plugin failed:', raw.name);
 							}
-						}
-						catch (error) {
+						} catch (error) {
 							console.warn('[Vue] Resolve plugin path failed:', raw.name, error);
 						}
 					}
@@ -186,12 +179,7 @@ export class CompilerOptionsResolver {
 	}
 
 	build(
-		defaults = getDefaultCompilerOptions(
-			this.target,
-			this.options.lib,
-			undefined,
-			this.typesRoot,
-		),
+		defaults = getDefaultCompilerOptions(this.target, this.options.lib, undefined, this.typesRoot),
 	): VueCompilerOptions {
 		const resolvedOptions: VueCompilerOptions = {
 			...defaults,
@@ -207,7 +195,7 @@ export class CompilerOptionsResolver {
 			},
 			fallthroughComponentNames: [
 				...defaults.fallthroughComponentNames,
-				...this.options.fallthroughComponentNames ?? [],
+				...(this.options.fallthroughComponentNames ?? []),
 			].map(hyphenateTag),
 			// https://github.com/vuejs/core/blob/master/packages/compiler-dom/src/transforms/vModel.ts#L49-L51
 			// https://vuejs.org/guide/essentials/forms.html#form-input-bindings
@@ -224,7 +212,7 @@ export class CompilerOptionsResolver {
 	resolveVueVersion(folder: string): number | undefined {
 		const packageJsonPath = this.ts.findConfigFile(
 			folder,
-			fileName => this.readFile(fileName) !== undefined,
+			(fileName) => this.readFile(fileName) !== undefined,
 			'node_modules/vue/package.json',
 		);
 		if (!packageJsonPath) {
@@ -273,15 +261,13 @@ export function getDefaultCompilerOptions(
 		fallthroughAttributes: false,
 		resolveStyleImports: false,
 		resolveStyleClassNames: 'scoped',
-		fallthroughComponentNames: [
-			'Transition',
-			'KeepAlive',
-			'Teleport',
-			'Suspense',
-		],
+		fallthroughComponentNames: ['Transition', 'KeepAlive', 'Teleport', 'Suspense'],
 		dataAttributes: [],
 		htmlAttributes: ['aria-*'],
-		optionsWrapper: [`(await import('${lib}')).defineComponent(`, `)`],
+		optionsWrapper:
+			target >= 2.7
+				? [`(await import('${lib}')).defineComponent(`, `)`]
+				: [`(await import('${lib}')).default.extend(`, `)`],
 		macros: {
 			defineProps: ['defineProps'],
 			defineSlots: ['defineSlots'],

@@ -7,57 +7,46 @@ export interface Requests {
 	collectExtractProps(
 		fileName: string,
 		templateCodeRange: [number, number],
-	): Response<ReturnType<typeof import('./collectExtractProps.js')['collectExtractProps']>>;
+	): Response<ReturnType<(typeof import('./collectExtractProps.js'))['collectExtractProps']>>;
 	getImportPathForFile(
 		fileName: string,
 		incomingFileName: string,
 		preferences: ts.UserPreferences,
-	): Response<ReturnType<typeof import('./getImportPathForFile.js')['getImportPathForFile']>>;
+	): Response<ReturnType<(typeof import('./getImportPathForFile.js'))['getImportPathForFile']>>;
 	isRefAtPosition(
 		fileName: string,
 		position: number,
-	): Response<ReturnType<typeof import('./isRefAtPosition.js')['isRefAtPosition']>>;
+	): Response<ReturnType<(typeof import('./isRefAtPosition.js'))['isRefAtPosition']>>;
 	getComponentDirectives(
 		fileName: string,
-	): Response<ReturnType<typeof import('./getComponentDirectives.js')['getComponentDirectives']>>;
+	): Response<ReturnType<(typeof import('./getComponentDirectives.js'))['getComponentDirectives']>>;
 	getComponentNames(
 		fileName: string,
-	): Response<ReturnType<typeof import('./getComponentNames.js')['getComponentNames']>>;
+	): Response<ReturnType<(typeof import('./getComponentNames.js'))['getComponentNames']>>;
 	getComponentMeta(
 		fileName: string,
 		tag: string,
-	): Response<ReturnType<typeof import('./getComponentMeta.js')['getComponentMeta']>>;
+	): Response<ReturnType<(typeof import('./getComponentMeta.js'))['getComponentMeta']>>;
 	getComponentSlots(
 		fileName: string,
-	): Response<ReturnType<typeof import('./getComponentSlots.js')['getComponentSlots']>>;
+	): Response<ReturnType<(typeof import('./getComponentSlots.js'))['getComponentSlots']>>;
 	getElementAttrs(
 		fileName: string,
 		tag: string,
-	): Response<ReturnType<typeof import('./getElementAttrs.js')['getElementAttrs']>>;
+	): Response<ReturnType<(typeof import('./getElementAttrs.js'))['getElementAttrs']>>;
 	getElementNames(
 		fileName: string,
-	): Response<ReturnType<typeof import('./getElementNames.js')['getElementNames']>>;
+	): Response<ReturnType<(typeof import('./getElementNames.js'))['getElementNames']>>;
 	resolveModuleName(
 		fileName: string,
 		moduleName: string,
-	): Response<ReturnType<typeof import('./resolveModuleName.js')['resolveModuleName']>>;
-	getDocumentHighlights(
-		fileName: string,
-		position: number,
-	): Response<ts.DocumentHighlights[]>;
+	): Response<ReturnType<(typeof import('./resolveModuleName.js'))['resolveModuleName']>>;
+	getDocumentHighlights(fileName: string, position: number): Response<ts.DocumentHighlights[]>;
 	getEncodedSemanticClassifications(
 		fileName: string,
 		span: ts.TextSpan,
 	): Response<ts.Classifications>;
-	getQuickInfoAtPosition(
-		fileName: string,
-		position: ts.LineAndCharacter,
-	): Response<string>;
-	getAutoImportSuggestions(
-		fileName: string,
-		position: number,
-	): Response<ts.CompletionInfo>;
-	resolveAutoImportCompletionEntry(
-		data: VueCompletionData,
-	): Response<ts.CompletionEntryDetails>;
+	getQuickInfoAtPosition(fileName: string, position: ts.LineAndCharacter): Response<string>;
+	getAutoImportSuggestions(fileName: string, position: number): Response<ts.CompletionInfo>;
+	resolveAutoImportCompletionEntry(data: VueCompletionData): Response<ts.CompletionEntryDetails>;
 }

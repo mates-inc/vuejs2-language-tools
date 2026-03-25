@@ -1,6 +1,6 @@
 import type * as ts from 'typescript';
 
-export type ComponentMetaChecker = ReturnType<typeof import('./checker')['createCheckerBase']>;
+export type ComponentMetaChecker = ReturnType<(typeof import('./checker'))['createCheckerBase']>;
 
 export interface Declaration {
 	file: string;
@@ -106,14 +106,22 @@ export type PropertyMetaSchema =
 	| { kind: 'event'; type: string; schema?: PropertyMetaSchema[] }
 	| { kind: 'object'; type: string; schema?: Record<string, PropertyMeta> };
 
-export type MetaCheckerSchemaOptions = boolean | {
-	/**
-	 * A list of type names to be ignored in expending in schema.
-	 * Can be functions to ignore types dynamically.
-	 */
-	ignore?:
-		(string | ((name: string, type: ts.Type, typeChecker: ts.TypeChecker) => boolean | void | undefined | null))[];
-};
+export type MetaCheckerSchemaOptions =
+	| boolean
+	| {
+			/**
+			 * A list of type names to be ignored in expending in schema.
+			 * Can be functions to ignore types dynamically.
+			 */
+			ignore?: (
+				| string
+				| ((
+						name: string,
+						type: ts.Type,
+						typeChecker: ts.TypeChecker,
+				  ) => boolean | void | undefined | null)
+			)[];
+	  };
 
 export interface MetaCheckerOptions {
 	schema?: MetaCheckerSchemaOptions;

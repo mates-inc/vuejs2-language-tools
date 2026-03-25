@@ -2,9 +2,9 @@ import type { LanguageServicePlugin } from '@volar/language-service';
 import { convertClassificationsToSemanticTokens } from 'volar-service-typescript/lib/semanticFeatures/semanticTokens';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(
-	{ getEncodedSemanticClassifications }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	getEncodedSemanticClassifications,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	return {
 		name: 'typescript-semantic-tokens',
 		capabilities: {
@@ -24,14 +24,7 @@ export function create(
 						'function',
 						'method',
 					],
-					tokenModifiers: [
-						'declaration',
-						'readonly',
-						'static',
-						'async',
-						'defaultLibrary',
-						'local',
-					],
+					tokenModifiers: ['declaration', 'readonly', 'static', 'async', 'defaultLibrary', 'local'],
 				},
 			},
 		},
@@ -48,10 +41,7 @@ export function create(
 						start: start,
 						length: end - start,
 					};
-					const classifications = await getEncodedSemanticClassifications(
-						info.root.fileName,
-						span,
-					);
+					const classifications = await getEncodedSemanticClassifications(info.root.fileName, span);
 					if (classifications) {
 						return convertClassificationsToSemanticTokens(document, span, legend, classifications);
 					}

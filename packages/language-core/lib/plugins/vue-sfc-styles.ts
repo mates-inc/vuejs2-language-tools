@@ -37,23 +37,12 @@ const plugin: VueLanguagePlugin = () => {
 					for (const binding of style.bindings) {
 						embeddedFile.content.push(
 							'(',
-							[
-								binding.text,
-								style.name,
-								binding.offset,
-								allCodeFeatures,
-							],
+							[binding.text, style.name, binding.offset, allCodeFeatures],
 							');\n',
 						);
 					}
-				}
-				else {
-					embeddedFile.content.push([
-						style.content,
-						style.name,
-						0,
-						allCodeFeatures,
-					]);
+				} else {
+					embeddedFile.content.push([style.content, style.name, 0, allCodeFeatures]);
 				}
 			}
 		},

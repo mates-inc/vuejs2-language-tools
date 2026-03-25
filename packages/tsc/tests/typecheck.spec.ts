@@ -1,28 +1,27 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test } from 'vite-plus/test';
 import { run } from '..';
 
 test(`vue-tsc`, () => {
 	const dirPath = path.resolve(__dirname, '..', '..', '..', 'test-workspace', 'tsc');
-	const tests = fs.readdirSync(dirPath)
-		.filter(dir => fs.existsSync(path.resolve(dirPath, dir, 'tsconfig.json')));
+	const tests = fs
+		.readdirSync(dirPath)
+		.filter((dir) => fs.existsSync(path.resolve(dirPath, dir, 'tsconfig.json')));
 
 	fs.writeFileSync(
 		path.resolve(__dirname, '../../../test-workspace/tsc/tsconfig.json'),
 		JSON.stringify(
 			{
 				include: [],
-				references: tests.map(testDir => ({ path: `./${testDir}/tsconfig.json` })),
+				references: tests.map((testDir) => ({ path: `./${testDir}/tsconfig.json` })),
 			},
 			undefined,
 			'\t',
 		) + '\n',
 	);
 
-	expect(
-		getTscOutput().sort(),
-	).toMatchInlineSnapshot(`
+	expect(getTscOutput().sort()).toMatchInlineSnapshot(`
 		[
 		  "test-workspace/tsc/_failed_#3632/both.vue(3,1): error TS1109: Expression expected.",
 		  "test-workspace/tsc/_failed_#3632/both.vue(7,1): error TS1109: Expression expected.",
@@ -44,7 +43,7 @@ function getTscOutput() {
 	const consoleOutput: string[] = [];
 	const originalConsoleLog = process.stdout.write;
 	const originalArgv = process.argv;
-	process.stdout.write = output => {
+	process.stdout.write = (output) => {
 		consoleOutput.push(String(output).trim());
 		return true;
 	};
@@ -56,13 +55,11 @@ function getTscOutput() {
 		'false',
 	];
 	try {
-		const tscPath = require.resolve(
-			`typescript/lib/tsc`,
-			{ paths: [path.resolve(__dirname, '../../../test-workspace')] },
-		);
+		const tscPath = require.resolve(`typescript/lib/tsc`, {
+			paths: [path.resolve(__dirname, '../../../test-workspace')],
+		});
 		run(tscPath);
-	}
-	catch {}
+	} catch {}
 	process.stdout.write = originalConsoleLog;
 	process.argv = originalArgv;
 	return consoleOutput;

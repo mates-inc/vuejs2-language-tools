@@ -36,11 +36,7 @@ export default plugin;
 function* generate(templateAst: NonNullable<CompilerDOM.RootNode>): Generator<Code> {
 	for (const node of forEachElementNode(templateAst)) {
 		for (const prop of node.props) {
-			if (
-				prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
-				&& prop.name === 'style'
-				&& prop.value
-			) {
+			if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'style' && prop.value) {
 				yield `x { `;
 				const [content, offset] = normalizeAttributeValue(prop.value);
 				yield [content, 'template', offset, codeFeatures];

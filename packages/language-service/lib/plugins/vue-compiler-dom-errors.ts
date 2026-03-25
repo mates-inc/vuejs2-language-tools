@@ -1,4 +1,8 @@
-import type { Diagnostic, DiagnosticSeverity, LanguageServicePlugin } from '@volar/language-service';
+import type {
+	Diagnostic,
+	DiagnosticSeverity,
+	LanguageServicePlugin,
+} from '@volar/language-service';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(): LanguageServicePlugin {
@@ -25,12 +29,10 @@ export function create(): LanguageServicePlugin {
 
 					const diagnostics: Diagnostic[] = [];
 
-					for (
-						const [errors, severity] of [
-							[template.errors, 1 satisfies typeof DiagnosticSeverity.Error],
-							[template.warnings, 2 satisfies typeof DiagnosticSeverity.Warning],
-						] as const
-					) {
+					for (const [errors, severity] of [
+						[template.errors, 1 satisfies typeof DiagnosticSeverity.Error],
+						[template.warnings, 2 satisfies typeof DiagnosticSeverity.Warning],
+					] as const) {
 						for (const error of errors) {
 							diagnostics.push({
 								range: {

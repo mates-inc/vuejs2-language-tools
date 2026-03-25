@@ -42,8 +42,7 @@ export function format(
 		}
 		if (extendedStart === 0 || isEOL(value, extendedStart - 1)) {
 			startOffset = extendedStart;
-		}
-		else {
+		} else {
 			// else keep at least one whitespace
 			if (extendedStart < startOffset) {
 				startOffset = extendedStart + 1;
@@ -67,10 +66,12 @@ export function format(
 		if (new RegExp(/.*[<][^>]*$/).test(firstHalf)) {
 			// return without modification
 			value = value.substring(startOffset, endOffset);
-			return [{
-				range: range,
-				newText: value,
-			}];
+			return [
+				{
+					range: range,
+					newText: value,
+				},
+			];
 		}
 
 		includesEnd = endOffset === value.length;
@@ -80,8 +81,7 @@ export function format(
 			const startOfLineOffset = document.offsetAt(Position.create(range.start.line, 0));
 			initialIndentLevel = computeIndentLevel(document.getText(), startOfLineOffset, options);
 		}
-	}
-	else {
+	} else {
 		range = Range.create(Position.create(0, 0), document.positionAt(value.length));
 	}
 	const htmlOptions = {
@@ -103,7 +103,7 @@ export function format(
 		indent_scripts: getFormatOption(options, 'indentScripts', 'normal'),
 		templating: getTemplatingFormatOption(options, 'all'),
 		unformatted_content_delimiter: getFormatOption(options, 'unformattedContentDelimiter', ''),
-		...voidElements !== undefined && { void_elements: voidElements },
+		...(voidElements !== undefined && { void_elements: voidElements }),
 	};
 
 	let result = beautify.html_beautify(trimLeft(value), htmlOptions);
@@ -116,17 +116,23 @@ export function format(
 			result = indent + result; // keep the indent
 		}
 	}
-	return [{
-		range: range,
-		newText: result,
-	}];
+	return [
+		{
+			range: range,
+			newText: result,
+		},
+	];
 }
 
 function trimLeft(str: string) {
 	return str.replace(/^\s+/, '');
 }
 
-function getFormatOption(options: HTMLFormatConfiguration, key: keyof HTMLFormatConfiguration, dflt: any): any {
+function getFormatOption(
+	options: HTMLFormatConfiguration,
+	key: keyof HTMLFormatConfiguration,
+	dflt: any,
+): any {
 	if (options && options.hasOwnProperty(key)) {
 		const value = options[key];
 		if (value !== null) {
@@ -141,10 +147,10 @@ function getTagsFormatOption(
 	key: keyof HTMLFormatConfiguration,
 	dflt: string[] | undefined,
 ): string[] | undefined {
-	const list = <string> getFormatOption(options, key, null);
+	const list = <string>getFormatOption(options, key, null);
 	if (typeof list === 'string') {
 		if (list.length > 0) {
-			return list.split(',').map(t => t.trim().toLowerCase());
+			return list.split(',').map((t) => t.trim().toLowerCase());
 		}
 		return [];
 	}
@@ -154,7 +160,9 @@ function getTagsFormatOption(
 function getTemplatingFormatOption(
 	options: HTMLFormatConfiguration,
 	dflt: string,
-): ('auto' | 'none' | 'angular' | 'django' | 'erb' | 'handlebars' | 'php' | 'smarty')[] | undefined {
+):
+	| ('auto' | 'none' | 'angular' | 'django' | 'erb' | 'handlebars' | 'php' | 'smarty')[]
+	| undefined {
 	const value = getFormatOption(options, 'templating', dflt);
 	if (value === true) {
 		return ['auto'];
@@ -165,7 +173,11 @@ function getTemplatingFormatOption(
 	return value;
 }
 
-function computeIndentLevel(content: string, offset: number, options: HTMLFormatConfiguration): number {
+function computeIndentLevel(
+	content: string,
+	offset: number,
+	options: HTMLFormatConfiguration,
+): number {
 	let i = offset;
 	let nChars = 0;
 	const tabSize = options.tabSize || 4;
@@ -173,11 +185,9 @@ function computeIndentLevel(content: string, offset: number, options: HTMLFormat
 		const ch = content.charAt(i);
 		if (ch === ' ') {
 			nChars++;
-		}
-		else if (ch === '\t') {
+		} else if (ch === '\t') {
 			nChars += tabSize;
-		}
-		else {
+		} else {
 			break;
 		}
 		i++;

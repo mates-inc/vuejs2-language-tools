@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { baseParse } from '../lib/baseParse';
 
 describe('baseParse', () => {
@@ -106,8 +106,9 @@ describe('baseParse', () => {
 			expect(errors).toHaveLength(0);
 
 			const div = ast.children[0] as CompilerDOM.ElementNode;
-			const classDir = div.props.find((p): p is CompilerDOM.DirectiveNode =>
-				p.type === CompilerDOM.NodeTypes.DIRECTIVE && p.name === 'bind'
+			const classDir = div.props.find(
+				(p): p is CompilerDOM.DirectiveNode =>
+					p.type === CompilerDOM.NodeTypes.DIRECTIVE && p.name === 'bind',
 			);
 
 			// Single quotes in the original are converted to double quotes

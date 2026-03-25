@@ -5,9 +5,9 @@ import type * as css from 'vscode-css-languageservice';
 import { URI } from 'vscode-uri';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(
-	{ resolveModuleName }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	resolveModuleName,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	let modulePathCache:
 		| Map<string, Promise<string | null | undefined> | string | null | undefined>
 		| undefined;
@@ -22,10 +22,10 @@ export function create(
 						baseUri = decoded[0];
 					}
 					if (
-						modulePathCache
-						&& baseUri.scheme === 'file'
-						&& !ref.startsWith('./')
-						&& !ref.startsWith('../')
+						modulePathCache &&
+						baseUri.scheme === 'file' &&
+						!ref.startsWith('./') &&
+						!ref.startsWith('../')
 					) {
 						const map = modulePathCache;
 						if (!map.has(ref)) {
@@ -33,7 +33,7 @@ export function create(
 							const promise = resolveModuleName(fileName, ref);
 							map.set(ref, promise);
 							if (promise instanceof Promise) {
-								promise.then(res => map.set(ref, res));
+								promise.then((res) => map.set(ref, res));
 							}
 						}
 						const cached = modulePathCache.get(ref);
@@ -54,20 +54,19 @@ export function create(
 		...baseService,
 		create(context) {
 			const baseServiceInstance = baseService.create(context);
-			const {
-				'css/languageService': getCssLs,
-				'css/stylesheet': getStylesheet,
-			} = baseServiceInstance.provide as Provide;
+			const { 'css/languageService': getCssLs, 'css/stylesheet': getStylesheet } =
+				baseServiceInstance.provide as Provide;
 
 			return {
 				...baseServiceInstance,
 				async provideDiagnostics(document, token) {
-					let diagnostics = await baseServiceInstance.provideDiagnostics?.(document, token) ?? [];
+					let diagnostics = (await baseServiceInstance.provideDiagnostics?.(document, token)) ?? [];
 					if (document.languageId === 'postcss') {
-						diagnostics = diagnostics.filter(diag =>
-							diag.code !== 'css-semicolonexpected'
-							&& diag.code !== 'css-ruleorselectorexpected'
-							&& diag.code !== 'unknownAtRules'
+						diagnostics = diagnostics.filter(
+							(diag) =>
+								diag.code !== 'css-semicolonexpected' &&
+								diag.code !== 'css-ruleorselectorexpected' &&
+								diag.code !== 'unknownAtRules',
 						);
 					}
 					return diagnostics;
@@ -99,12 +98,10 @@ export function create(
 							const result = await baseServiceInstance.provideDocumentLinks?.(document, token);
 							modulePathCache = undefined;
 							return result;
-						}
-						catch (e) {
+						} catch (e) {
 							if (e instanceof Promise) {
 								await e;
-							}
-							else {
+							} else {
 								throw e;
 							}
 						}
@@ -112,15 +109,12 @@ export function create(
 				},
 			};
 
-			function isWithinNavigationVirtualCode(
-				document: TextDocument,
-				position: css.Position,
-			) {
+			function isWithinNavigationVirtualCode(document: TextDocument, position: css.Position) {
 				const info = resolveEmbeddedCode(context, document.uri);
 				if (!info?.code.id.startsWith('style_')) {
 					return false;
 				}
-				const block = info.root.sfc.styles.find(style => style.name === info.code.id);
+				const block = info.root.sfc.styles.find((style) => style.name === info.code.id);
 				if (!block) {
 					return false;
 				}

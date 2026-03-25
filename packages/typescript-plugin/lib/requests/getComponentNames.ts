@@ -13,15 +13,14 @@ export function getComponentNames(
 	}
 
 	const checker = program.getTypeChecker();
-	const componentNames = getVariableType(ts, checker, sourceFile, names.components)
-		?.type
-		.getProperties()
-		.map(c => c.name)
-		.filter(entry => !entry.includes('$') && !entry.startsWith('_'))
-		?? [];
+	const componentNames =
+		getVariableType(ts, checker, sourceFile, names.components)
+			?.type.getProperties()
+			.map((c) => c.name)
+			.filter((entry) => !entry.includes('$') && !entry.startsWith('_')) ?? [];
 
 	componentNames.push(getSelfComponentName(fileName));
-	componentNames.push(...tsCodegen.get(sfc)?.getImportedComponents() ?? []);
+	componentNames.push(...(tsCodegen.get(sfc)?.getImportedComponents() ?? []));
 
 	return [...new Set(componentNames)];
 }

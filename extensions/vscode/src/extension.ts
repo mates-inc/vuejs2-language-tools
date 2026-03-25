@@ -1,4 +1,9 @@
-import { activateAutoInsertion, activateDocumentDropEdit, createLabsInfo, middleware } from '@volar/vscode';
+import {
+	activateAutoInsertion,
+	activateDocumentDropEdit,
+	createLabsInfo,
+	middleware,
+} from '@volar/vscode';
 import * as lsp from '@volar/vscode/node';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -25,22 +30,26 @@ import * as welcome from './welcome';
 let serverPath = resolveServerPath();
 const neededRestart = !patchTypeScriptExtension();
 
-for (
-	const incompatibleExtensionId of [
-		'johnsoncodehk.vscode-typescript-vue-plugin',
-		'Vue.vscode-typescript-vue-plugin',
-	]
-) {
+for (const incompatibleExtensionId of [
+	'johnsoncodehk.vscode-typescript-vue-plugin',
+	'Vue.vscode-typescript-vue-plugin',
+	'Vue.volar',
+]) {
 	const extension = vscode.extensions.getExtension(incompatibleExtensionId);
 	if (extension) {
-		vscode.window.showErrorMessage(
-			`The "${incompatibleExtensionId}" extension is incompatible with the Vue extension. Please uninstall it.`,
-			'Show Extension',
-		).then(action => {
-			if (action === 'Show Extension') {
-				vscode.commands.executeCommand('workbench.extensions.search', '@id:' + incompatibleExtensionId);
-			}
-		});
+		vscode.window
+			.showErrorMessage(
+				`The "${incompatibleExtensionId}" extension is incompatible with this legacy Vue 2 extension. Please uninstall or disable it.`,
+				'Show Extension',
+			)
+			.then((action) => {
+				if (action === 'Show Extension') {
+					vscode.commands.executeCommand(
+						'workbench.extensions.search',
+						'@id:' + incompatibleExtensionId,
+					);
+				}
+			});
 	}
 }
 
@@ -51,90 +60,96 @@ export = defineExtension(() => {
 	const volarLabs = createLabsInfo();
 	const activeTextEditor = useActiveTextEditor();
 	const visibleTextEditors = useVisibleTextEditors();
-	const { stop } = watch(activeTextEditor, () => {
-		if (
-			!visibleTextEditors.value.some(
-				editor => config.server.includeLanguages.includes(editor.document.languageId),
-			)
-		) {
-			return;
-		}
-
-		nextTick(() => stop());
-
-		if (neededRestart) {
-			vscode.window.showInformationMessage(
-				'Please restart the extension host to activate Vue support.',
-				'Restart Extension Host',
-				'Reload Window',
-			).then(action => {
-				if (action === 'Restart Extension Host') {
-					vscode.commands.executeCommand('workbench.action.restartExtensionHost');
-				}
-				else if (action === 'Reload Window') {
-					vscode.commands.executeCommand('workbench.action.reloadWindow');
-				}
-			});
-			return;
-		}
-
-		watch(() => [
-			config.server.path,
-			config.server.includeLanguages,
-		], async () => {
-			const reload = await vscode.window.showInformationMessage(
-				'Please restart extension host to apply the new server settings.',
-				'Restart Extension Host',
-			);
-			if (reload) {
-				executeCommand('workbench.action.restartExtensionHost');
-			}
-		});
-
-		if (config.server.path) {
-			if (!serverPath) {
-				vscode.window.showErrorMessage('Cannot find @vue/language-server.');
+	const { stop } = watch(
+		activeTextEditor,
+		() => {
+			if (
+				!visibleTextEditors.value.some((editor) =>
+					config.server.includeLanguages.includes(editor.document.languageId),
+				)
+			) {
 				return;
 			}
-			vscode.window.showInformationMessage(
-				`You are using a custom Vue server: ${config.server.path}. If the server fails to start, please check the path in settings.`,
-				'Open Settings',
-			).then(action => {
-				if (action === 'Open Settings') {
-					vscode.commands.executeCommand('workbench.action.openSettings', 'vue.server.path');
+
+			nextTick(() => stop());
+
+			if (neededRestart) {
+				vscode.window
+					.showInformationMessage(
+						'Please restart the extension host to activate Vue support.',
+						'Restart Extension Host',
+						'Reload Window',
+					)
+					.then((action) => {
+						if (action === 'Restart Extension Host') {
+							vscode.commands.executeCommand('workbench.action.restartExtensionHost');
+						} else if (action === 'Reload Window') {
+							vscode.commands.executeCommand('workbench.action.reloadWindow');
+						}
+					});
+				return;
+			}
+
+			watch(
+				() => [config.server.path, config.server.includeLanguages],
+				async () => {
+					const reload = await vscode.window.showInformationMessage(
+						'Please restart extension host to apply the new server settings.',
+						'Restart Extension Host',
+					);
+					if (reload) {
+						executeCommand('workbench.action.restartExtensionHost');
+					}
+				},
+			);
+
+			if (config.server.path) {
+				if (!serverPath) {
+					vscode.window.showErrorMessage('Cannot find @vue/language-server.');
+					return;
 				}
-			});
-		}
-
-		const tsdk = resolveTsdkPath();
-		if (tsdk === undefined) {
-			vscode.window.showErrorMessage('Cannot find TypeScript SDK.');
-			return;
-		}
-
-		if (!serverPath) {
-			try {
-				serverPath = require.resolve('../node_modules/@vue/language-server');
+				vscode.window
+					.showInformationMessage(
+						`You are using a custom Vue server: ${config.server.path}. If the server fails to start, please check the path in settings.`,
+						'Open Settings',
+					)
+					.then((action) => {
+						if (action === 'Open Settings') {
+							vscode.commands.executeCommand('workbench.action.openSettings', 'vue.server.path');
+						}
+					});
 			}
-			catch {
-				serverPath = require.resolve('../dist/language-server.js');
+
+			const tsdk = resolveTsdkPath();
+			if (tsdk === undefined) {
+				vscode.window.showErrorMessage('Cannot find TypeScript SDK.');
+				return;
 			}
-		}
 
-		client = launch(serverPath, tsdk.replace(/\\/g, '/'));
+			if (!serverPath) {
+				try {
+					serverPath = require.resolve('../node_modules/@vue/language-server');
+				} catch {
+					serverPath = require.resolve('../dist/language-server.js');
+				}
+			}
 
-		volarLabs.addLanguageClient(client);
+			client = launch(serverPath, tsdk.replace(/\\/g, '/'));
 
-		const selectors = config.server.includeLanguages;
+			volarLabs.addLanguageClient(client);
 
-		activateAutoInsertion(selectors, client);
-		activateDocumentDropEdit(selectors, client);
+			const selectors = config.server.includeLanguages;
 
-		focusMode.activate(selectors);
-		interpolationDecorators.activate(selectors);
-		reactivityVisualization.activate(selectors);
-		welcome.activate(context);
-	}, { immediate: true });
+			activateAutoInsertion(selectors, client);
+			activateDocumentDropEdit(selectors, client);
+
+			focusMode.activate(selectors);
+			interpolationDecorators.activate(selectors);
+			reactivityVisualization.activate(selectors);
+			welcome.activate(context);
+		},
+		{ immediate: true },
+	);
 
 	useCommand('vue.welcome', () => welcome.execute(context));
 	useCommand('vue.action.restartServer', async () => {
@@ -174,8 +189,13 @@ function launch(serverPath: string, tsdk: string) {
 			middleware: {
 				...middleware,
 				async resolveCodeAction(item, token, next) {
-					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
-						const inputName = await vscode.window.showInputBox({ value: (item as any).data.original.data.newName });
+					if (
+						item.kind?.value === 'refactor.move.newFile.dumb' &&
+						config.codeActions.askNewComponentName
+					) {
+						const inputName = await vscode.window.showInputBox({
+							value: (item as any).data.original.data.newName,
+						});
 						if (!inputName) {
 							return item; // cancel
 						}
@@ -192,10 +212,7 @@ function launch(serverPath: string, tsdk: string) {
 							edits,
 							(start, end, newText) =>
 								new vscode.TextEdit(
-									new vscode.Range(
-										document.positionAt(start),
-										document.positionAt(end),
-									),
+									new vscode.Range(document.positionAt(start), document.positionAt(end)),
 									newText,
 								),
 						);
@@ -213,15 +230,15 @@ function launch(serverPath: string, tsdk: string) {
 	);
 
 	client.onNotification('tsserver/request', ([seq, command, args]) => {
-		vscode.commands.executeCommand<{ body?: unknown } | undefined>(
-			'typescript.tsserverRequest',
-			command,
-			args,
-			{ isAsync: true, lowPriority: true },
-		).then(
-			res => client.sendNotification('tsserver/response', [seq, res?.body]),
-			() => client.sendNotification('tsserver/response', [seq, undefined]),
-		);
+		vscode.commands
+			.executeCommand<{ body?: unknown } | undefined>('typescript.tsserverRequest', command, args, {
+				isAsync: true,
+				lowPriority: true,
+			})
+			.then(
+				(res) => client.sendNotification('tsserver/response', [seq, res?.body]),
+				() => client.sendNotification('tsserver/response', [seq, undefined]),
+			);
 	});
 	client.start();
 
@@ -229,7 +246,13 @@ function launch(serverPath: string, tsdk: string) {
 }
 
 function resolveTsdkPath() {
-	const vscodeTsdk = path.join(vscode.env.appRoot, 'extensions', 'node_modules', 'typescript', 'lib');
+	const vscodeTsdk = path.join(
+		vscode.env.appRoot,
+		'extensions',
+		'node_modules',
+		'typescript',
+		'lib',
+	);
 	if (fs.existsSync(vscodeTsdk)) {
 		return vscodeTsdk;
 	}
@@ -263,7 +286,9 @@ function resolveServerPath() {
 
 	if (path.isAbsolute(config.server.path)) {
 		const entryFile = require.resolve('./index.js', { paths: [config.server.path] });
-		const tsPluginPath = require.resolve('@vue/typescript-plugin', { paths: [path.dirname(entryFile)] });
+		const tsPluginPath = require.resolve('@vue/typescript-plugin', {
+			paths: [path.dirname(entryFile)],
+		});
 		fs.writeFileSync(tsPluginEntry, `module.exports = require(${JSON.stringify(tsPluginPath)});`);
 		return entryFile;
 	}
@@ -275,11 +300,12 @@ function resolveServerPath() {
 		try {
 			const serverPath = path.join(uri.fsPath, config.server.path);
 			const entryFile = require.resolve('./index.js', { paths: [serverPath] });
-			const tsPluginPath = require.resolve('@vue/typescript-plugin', { paths: [path.dirname(entryFile)] });
+			const tsPluginPath = require.resolve('@vue/typescript-plugin', {
+				paths: [path.dirname(entryFile)],
+			});
 			fs.writeFileSync(tsPluginEntry, `module.exports = require(${JSON.stringify(tsPluginPath)});`);
 			return entryFile;
-		}
-		catch {}
+		} catch {}
 	}
 }
 
@@ -291,7 +317,9 @@ function patchTypeScriptExtension() {
 
 	const fs = require('node:fs');
 	const readFileSync = fs.readFileSync;
-	const extensionJsPath = require.resolve('./dist/extension.js', { paths: [tsExtension.extensionPath] });
+	const extensionJsPath = require.resolve('./dist/extension.js', {
+		paths: [tsExtension.extensionPath],
+	});
 	const { publisher, name } = require('../package.json');
 	const vueExtension = vscode.extensions.getExtension(`${publisher}.${name}`)!;
 	const tsPluginName = 'vue-typescript-plugin-pack';
@@ -335,8 +363,7 @@ function patchTypeScriptExtension() {
 			// since 1.110:  "javascriptreact",Oh=[Ma,Ua,bl,Ns]
 			text = text.replace(
 				new RegExp(
-					String
-						.raw`(\.jsTsLanguageModes=\[${id},${id},${id},${id}\])|("javascriptreact",(${id})=\[(${id},${id},${id},${id})\])`,
+					String.raw`(\.jsTsLanguageModes=\[${id},${id},${id},${id}\])|("javascriptreact",(${id})=\[(${id},${id},${id},${id})\])`,
 				),
 				(_match, oldFormat, _newFull, newLhs, newElements) => {
 					if (oldFormat) {
@@ -360,12 +387,13 @@ function patchTypeScriptExtension() {
 				(_, ids) => `.languages.match([${ids}].concat("vue")`,
 			);
 
-			// sort plugins for johnsoncodehk.tsslint, zardoy.ts-essential-plugins
+			// sort plugins for extensions that inject extra TypeScript commands
 			// before 1.110: "--globalPlugins",i.plugins
 			// since 1.110:  "--globalPlugins",o.plugins.map(v=>v.name).join(","))
 			text = text.replace(
 				/"--globalPlugins",([\w$]+)\.plugins/,
-				s => s + `.sort((a,b)=>(b.name==="${tsPluginName}"?-1:0)-(a.name==="${tsPluginName}"?-1:0))`,
+				(s) =>
+					s + `.sort((a,b)=>(b.name==="${tsPluginName}"?-1:0)-(a.name==="${tsPluginName}"?-1:0))`,
 			);
 
 			return text;

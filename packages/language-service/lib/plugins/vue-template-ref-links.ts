@@ -47,15 +47,18 @@ export function create(): LanguageServicePlugin {
 							end: document.positionAt(arg.end - 1),
 						};
 
-						return templateRefs?.get(name)?.map(({ offset }) => {
-							const start = templateDocument.positionAt(offset);
-							const end = templateDocument.positionAt(offset + name.length);
-							return {
-								range,
-								target: templateDocumentUri
-									+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`,
-							};
-						}) ?? [];
+						return (
+							templateRefs?.get(name)?.map(({ offset }) => {
+								const start = templateDocument.positionAt(offset);
+								const end = templateDocument.positionAt(offset + name.length);
+								return {
+									range,
+									target:
+										templateDocumentUri +
+										`#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`,
+								};
+							}) ?? []
+						);
 					});
 				},
 			};

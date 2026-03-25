@@ -14,20 +14,9 @@ export function* generateCamelized(
 		const part = parts[i]!;
 		if (part !== '') {
 			if (i === 0) {
-				yield [
-					part,
-					source,
-					offset,
-					{ ...features, __combineToken: combineToken },
-				];
-			}
-			else {
-				yield [
-					capitalize(part),
-					source,
-					offset,
-					{ __combineToken: combineToken },
-				];
+				yield [part, source, offset, { ...features, __combineToken: combineToken }];
+			} else {
+				yield [capitalize(part), source, offset, { __combineToken: combineToken }];
 			}
 		}
 		offset += part.length + 1;

@@ -57,7 +57,11 @@ export function useIR(
 						return ast;
 					}
 				}
-				return ts.createSourceFile(fileName + '.' + base.lang, '', 99 satisfies ts.ScriptTarget.Latest);
+				return ts.createSourceFile(
+					fileName + '.' + base.lang,
+					'',
+					99 satisfies ts.ScriptTarget.Latest,
+				);
 			});
 			return mergeObject(base, {
 				get src() {
@@ -82,7 +86,11 @@ export function useIR(
 						return ast;
 					}
 				}
-				return ts.createSourceFile(fileName + '.' + base.lang, '', 99 satisfies ts.ScriptTarget.Latest);
+				return ts.createSourceFile(
+					fileName + '.' + base.lang,
+					'',
+					99 satisfies ts.ScriptTarget.Latest,
+				);
 			});
 			return mergeObject(base, {
 				get generic() {
@@ -110,7 +118,13 @@ export function useIR(
 				generic: undefined,
 				genericOffset: 0,
 				attrs: {},
-				ast: ts.createSourceFile('', '', 99 satisfies ts.ScriptTarget.Latest, false, ts.ScriptKind.TS),
+				ast: ts.createSourceFile(
+					'',
+					'',
+					99 satisfies ts.ScriptTarget.Latest,
+					false,
+					ts.ScriptKind.TS,
+				),
 			};
 		}
 		return getOriginalScriptSetup();
@@ -211,16 +225,17 @@ export function useIR(
 			warnings: CompilerDOM.CompilerError[];
 			result?: CompilerDOM.CodegenResult;
 			plugin?: VueLanguagePluginReturn;
-		}>(lastResult => {
+		}>((lastResult) => {
 			if (lastResult?.template === base.content) {
 				return lastResult;
 			}
 
 			// incremental update
 			if (
-				lastResult?.result && lastResult.plugin?.updateSFCTemplate
-				&& !lastResult.errors.length
-				&& !lastResult.warnings.length
+				lastResult?.result &&
+				lastResult.plugin?.updateSFCTemplate &&
+				!lastResult.errors.length &&
+				!lastResult.warnings.length
 			) {
 				const change = getUntrackedSnapshot().getChangeRange(lastResult.snapshot);
 				if (change) {
@@ -228,7 +243,10 @@ export function useIR(
 					const templateOffset = base.startTagEnd;
 					setActiveSub(pausedSub);
 
-					const newText = getUntrackedSnapshot().getText(change.span.start, change.span.start + change.newLength);
+					const newText = getUntrackedSnapshot().getText(
+						change.span.start,
+						change.span.start + change.newLength,
+					);
 					const newResult = lastResult.plugin.updateSFCTemplate(lastResult.result, {
 						start: change.span.start - templateOffset,
 						end: change.span.start - templateOffset + change.span.length,
@@ -252,8 +270,8 @@ export function useIR(
 			const [nodeTransforms, directiveTransforms] = CompilerDOM.getBaseTransformPreset();
 
 			let options: CompilerDOM.CompilerOptions = {
-				onError: err => errors.push(err),
-				onWarn: err => warnings.push(err),
+				onError: (err) => errors.push(err),
+				onWarn: (err) => warnings.push(err),
 				expressionPlugins: ['typescript'],
 				nodeTransforms,
 				directiveTransforms,
@@ -279,8 +297,7 @@ export function useIR(
 							warnings,
 						};
 					}
-				}
-				catch (e) {
+				} catch (e) {
 					return {
 						snapshot: getUntrackedSnapshot(),
 						template: base.content,
@@ -316,22 +333,24 @@ export function useIR(
 		});
 	}
 
-	function useSfcBlock(
-		name: string,
-		defaultLang: string,
-		getBlock: () => SFCBlock,
-	) {
+	function useSfcBlock(name: string, defaultLang: string, getBlock: () => SFCBlock) {
 		const getLang = computed(() => getBlock().lang ?? defaultLang);
 		const getAttrs = computed(() => getBlock().attrs); // TODO: computed it
 		const getContent = computed(() => getBlock().content);
 		const getStartTagEnd = computed(() => getBlock().loc.start.offset);
 		const getEndTagStart = computed(() => getBlock().loc.end.offset);
 		const getStart = computed(() =>
-			getUntrackedSnapshot().getText(0, getStartTagEnd()).lastIndexOf('<' + getBlock().type)
+			getUntrackedSnapshot()
+				.getText(0, getStartTagEnd())
+				.lastIndexOf('<' + getBlock().type),
 		);
-		const getEnd = computed(() =>
-			getEndTagStart()
-			+ getUntrackedSnapshot().getText(getEndTagStart(), getUntrackedSnapshot().getLength()).indexOf('>') + 1
+		const getEnd = computed(
+			() =>
+				getEndTagStart() +
+				getUntrackedSnapshot()
+					.getText(getEndTagStart(), getUntrackedSnapshot().getLength())
+					.indexOf('>') +
+				1,
 		);
 		return {
 			name,

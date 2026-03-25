@@ -12,7 +12,7 @@
 	"configuration.inlayHints.destructuredProps": "Show inlay hints for destructured props:\n\n```ts\nwatch(() => /* props. */foo, () => { ... });\n```",
 	"configuration.inlayHints.missingProps": "Show inlay hints for missing required props:\n\n```html\n<Comp />\n<!-- ^ foo! -->\n```",
 	"configuration.inlayHints.inlineHandlerLeading": "Show inlay hints for event argument in inline handlers:\n\n```html\n<Comp @foo=\"/* $event => */console.log($event)\" />\n```",
-	"configuration.inlayHints.optionsWrapper": "Show inlay hints for component options wrapper for type support:\n\n```vue\n<script lang=\"ts\">\nexport default /* (await import('vue')).defineComponent( */{}/* ) */;\n</script>\n```",
+	"configuration.inlayHints.optionsWrapper": "Show inlay hints for the virtual component options wrapper used for type support. The wrapper depends on `vueCompilerOptions.target` and may use either `defineComponent()` or `default.extend()`.",
 	"configuration.inlayHints.vBindShorthand": "Show inlay hints for v-bind shorthand:\n\n```html\n<Comp :foo />\n     <!-- ^ =\"foo\" -->\n```",
 	"configuration.format.template.initialIndent": "Initial indent for `<template>` block.",
 	"configuration.format.script.initialIndent": "Initial indent for `<script>` block.",

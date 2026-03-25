@@ -1,4 +1,9 @@
-import type { CreateFile, LanguageServicePlugin, TextDocumentEdit, TextEdit } from '@volar/language-service';
+import type {
+	CreateFile,
+	LanguageServicePlugin,
+	TextDocumentEdit,
+	TextEdit,
+} from '@volar/language-service';
 import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import { type Sfc, tsCodegen } from '@vue/language-core';
 import type * as ts from 'typescript';
@@ -87,16 +92,28 @@ export function create(
 						return codeAction;
 					}
 
-					const toExtract = await collectExtractProps(info.root.fileName, templateCodeRange) ?? [];
+					const toExtract =
+						(await collectExtractProps(info.root.fileName, templateCodeRange)) ?? [];
 
 					const templateInitialIndent =
-						await context.env.getConfiguration!<boolean>('vue.format.template.initialIndent') ?? true;
-					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
-						?? false;
+						(await context.env.getConfiguration!<boolean>('vue.format.template.initialIndent')) ??
+						true;
+					const scriptInitialIndent =
+						(await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')) ??
+						false;
 
-					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
-					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
-					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
+					const document = context.documents.get(
+						URI.parse(uri),
+						info.code.languageId,
+						info.code.snapshot,
+					);
+					const sfcDocument = context.documents.get(
+						info.script.id,
+						info.script.languageId,
+						info.script.snapshot,
+					);
+					const newUri =
+						sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = getLastImportNode(ts, script.ast);
 
 					let newFileTags = [];
@@ -112,7 +129,12 @@ export function create(
 
 					if (toExtract.length) {
 						newFileTags.push(
-							constructTag('script', ['setup', 'lang="ts"'], scriptInitialIndent, generateNewScriptContents()),
+							constructTag(
+								'script',
+								['setup', 'lang="ts"'],
+								scriptInitialIndent,
+								generateNewScriptContents(),
+							),
 						);
 					}
 					if (sfc.template.startTagEnd > script.startTagEnd) {
@@ -133,13 +155,13 @@ export function create(
 						{
 							range: lastImportNode
 								? {
-									start: sfcDocument.positionAt(script.startTagEnd + lastImportNode.end),
-									end: sfcDocument.positionAt(script.startTagEnd + lastImportNode.end),
-								}
+										start: sfcDocument.positionAt(script.startTagEnd + lastImportNode.end),
+										end: sfcDocument.positionAt(script.startTagEnd + lastImportNode.end),
+									}
 								: {
-									start: sfcDocument.positionAt(script.startTagEnd),
-									end: sfcDocument.positionAt(script.startTagEnd),
-								},
+										start: sfcDocument.positionAt(script.startTagEnd),
+										end: sfcDocument.positionAt(script.startTagEnd),
+									},
 							newText: `\nimport ${newName} from './${newName}.vue'`,
 						},
 					];
@@ -205,24 +227,28 @@ export function create(
 
 					function generateNewScriptContents() {
 						const lines = [];
-						const props = toExtract.filter(p => !p.model);
-						const models = toExtract.filter(p => p.model);
+						const props = toExtract.filter((p) => !p.model);
+						const models = toExtract.filter((p) => p.model);
 						if (props.length) {
-							lines.push(`defineProps<{\n\t${props.map(p => `${p.name}: ${p.type};`).join('\n\t')}\n}>()`);
+							lines.push(
+								`defineProps<{\n\t${props.map((p) => `${p.name}: ${p.type};`).join('\n\t')}\n}>()`,
+							);
 						}
 						for (const model of models) {
-							lines.push(`const ${model.name} = defineModel<${model.type}>('${model.name}', { required: true })`);
+							lines.push(
+								`const ${model.name} = defineModel<${model.type}>('${model.name}', { required: true })`,
+							);
 						}
 						return lines.join('\n');
 					}
 
 					function generateReplaceTemplate() {
-						const props = toExtract.filter(p => !p.model);
-						const models = toExtract.filter(p => p.model);
+						const props = toExtract.filter((p) => !p.model);
+						const models = toExtract.filter((p) => p.model);
 						return [
 							`<${newName}`,
-							...props.map(p => `:${p.name}="${p.name}"`),
-							...models.map(p => `v-model:${p.name}="${p.name}"`),
+							...props.map((p) => `:${p.name}="${p.name}"`),
+							...models.map((p) => `v-model:${p.name}="${p.name}"`),
 							`/>`,
 						].join(' ');
 					}
@@ -240,23 +266,18 @@ function selectTemplateCode(
 	const insideNodes: (TemplateChildNode | ExpressionNode)[] = [];
 
 	templateBlock.ast?.children.forEach(function visit(node: TemplateChildNode | ExpressionNode) {
-		if (
-			node.loc.start.offset >= startOffset
-			&& node.loc.end.offset <= endOffset
-		) {
+		if (node.loc.start.offset >= startOffset && node.loc.end.offset <= endOffset) {
 			insideNodes.push(node);
 		}
 		if ('children' in node) {
-			node.children.forEach(node => {
+			node.children.forEach((node) => {
 				if (typeof node === 'object') {
 					visit(node);
 				}
 			});
-		}
-		else if ('branches' in node) {
+		} else if ('branches' in node) {
 			node.branches.forEach(visit);
-		}
-		else if ('content' in node) {
+		} else if ('content' in node) {
 			if (typeof node.content === 'object') {
 				visit(node.content);
 			}
@@ -272,7 +293,10 @@ function selectTemplateCode(
 
 function constructTag(name: string, attributes: string[], initialIndent: boolean, content: string) {
 	if (initialIndent) {
-		content = content.split('\n').map(line => `\t${line}`).join('\n');
+		content = content
+			.split('\n')
+			.map((line) => `\t${line}`)
+			.join('\n');
 	}
 	const attributesString = attributes.length ? ` ${attributes.join(' ')}` : '';
 	return `<${name}${attributesString}>\n${content}\n</${name}>\n`;
@@ -284,8 +308,7 @@ export function getLastImportNode(ts: typeof import('typescript'), sourceFile: t
 	for (const statement of sourceFile.statements) {
 		if (ts.isImportDeclaration(statement)) {
 			lastImportNode = statement;
-		}
-		else {
+		} else {
 			break;
 		}
 	}
@@ -319,8 +342,7 @@ export function createAddComponentToOptionEdit(
 			range: componentOptions.components,
 			newText: unescape(printText.replace(unicodeReg, '%u')),
 		};
-	}
-	else {
+	} else {
 		const newNode: ts.ObjectLiteralExpression = {
 			...componentOptions.args.node,
 			properties: [

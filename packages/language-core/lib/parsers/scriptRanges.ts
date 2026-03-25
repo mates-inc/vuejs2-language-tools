@@ -11,24 +11,28 @@ export function parseScriptRanges(
 	vueCompilerOptions: VueCompilerOptions,
 ) {
 	let exportDefault:
-		| TextRange & {
-			expression: TextRange<ts.Expression>;
-			isObjectLiteral: boolean;
-			options?: {
+		| (TextRange & {
+				expression: TextRange<ts.Expression>;
 				isObjectLiteral: boolean;
-				expression: TextRange;
-				args: TextRange<ts.ObjectLiteralExpression>;
-				components: TextRange<ts.ObjectLiteralExpression> | undefined;
-				directives: TextRange | undefined;
-				name: TextRange<ts.StringLiteral> | undefined;
-				inheritAttrs: string | undefined;
-			};
-		}
+				options?: {
+					isObjectLiteral: boolean;
+					expression: TextRange;
+					args: TextRange<ts.ObjectLiteralExpression>;
+					components: TextRange<ts.ObjectLiteralExpression> | undefined;
+					directives: TextRange | undefined;
+					name: TextRange<ts.StringLiteral> | undefined;
+					inheritAttrs: string | undefined;
+				};
+		  })
 		| undefined;
 
-	const { bindings, components } = parseBindingRanges(ts, sourceFile, vueCompilerOptions.extensions);
+	const { bindings, components } = parseBindingRanges(
+		ts,
+		sourceFile,
+		vueCompilerOptions.extensions,
+	);
 
-	ts.forEachChild(sourceFile, child => {
+	ts.forEachChild(sourceFile, (child) => {
 		if (ts.isExportAssignment(child)) {
 			exportDefault = {
 				...getStartEnd(ts, child, sourceFile),
@@ -57,14 +61,14 @@ export function parseOptionsFromExtression(
 ) {
 	let obj: ts.ObjectLiteralExpression | undefined;
 
-	while (isAsExpression(ts, exp) || ts.isParenthesizedExpression(exp)) { // fix https://github.com/vuejs/language-tools/issues/1882
+	while (isAsExpression(ts, exp) || ts.isParenthesizedExpression(exp)) {
+		// fix https://github.com/vuejs/language-tools/issues/1882
 		exp = exp.expression;
 	}
 
 	if (ts.isObjectLiteralExpression(exp)) {
 		obj = exp;
-	}
-	else if (ts.isCallExpression(exp) && exp.arguments.length) {
+	} else if (ts.isCallExpression(exp) && exp.arguments.length) {
 		const arg0 = exp.arguments[0]!;
 		if (ts.isObjectLiteralExpression(arg0)) {
 			obj = arg0;
@@ -76,19 +80,16 @@ export function parseOptionsFromExtression(
 		let directivesOptionNode: ts.ObjectLiteralExpression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
-		ts.forEachChild(obj, node => {
+		ts.forEachChild(obj, (node) => {
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
 				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
 					componentsOptionNode = node.initializer;
-				}
-				else if (name === 'directives' && ts.isObjectLiteralExpression(node.initializer)) {
+				} else if (name === 'directives' && ts.isObjectLiteralExpression(node.initializer)) {
 					directivesOptionNode = node.initializer;
-				}
-				else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
+				} else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
 					nameOptionNode = node.initializer;
-				}
-				else if (name === 'inheritAttrs') {
+				} else if (name === 'inheritAttrs') {
 					inheritAttrsOption = _getNodeText(node.initializer);
 				}
 			}

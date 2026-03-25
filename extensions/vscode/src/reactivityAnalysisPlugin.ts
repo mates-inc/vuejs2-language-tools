@@ -14,14 +14,14 @@ const plugin: ts.server.PluginModuleFactory = ({ typescript: ts }) => {
 	return {
 		create(info) {
 			if (info.session && !(info.session as any).handlers.has('_vue:getReactivityAnalysis')) {
-				info.session.addProtocolHandler('_vue:getReactivityAnalysis', request => {
+				info.session.addProtocolHandler('_vue:getReactivityAnalysis', (request) => {
 					const [fileName, position]: [string, number] = request.arguments;
 					return {
 						response: getReactivityAnalysis(ts, info.session!, fileName, position),
 						responseRequired: true,
 					};
 				});
-				info.session.addProtocolHandler('_vue:getInterpolationRanges', request => {
+				info.session.addProtocolHandler('_vue:getInterpolationRanges', (request) => {
 					const [fileName]: [string] = request.arguments;
 					return {
 						response: getInterpolationRanges(info.session!, fileName),
@@ -71,12 +71,12 @@ function getReactivityAnalysis(
 			getProjectVersion: () => currentVersion.toString(),
 			getScriptVersion: () => currentVersion.toString(),
 			getScriptFileNames: () => [currentFileName],
-			getScriptSnapshot: fileName => fileName === currentFileName ? currentSnapshot : undefined,
+			getScriptSnapshot: (fileName) => (fileName === currentFileName ? currentSnapshot : undefined),
 			getCompilationSettings: () => ({ allowJs: true, allowNonTsExtensions: true }),
 			getCurrentDirectory: () => '',
 			getDefaultLibFileName: () => '',
 			readFile: () => undefined,
-			fileExists: fileName => fileName === currentFileName,
+			fileExists: (fileName) => fileName === currentFileName,
 		};
 		decorateLanguageServiceHost(ts, language, languageServiceHost);
 		const proxied = createProxyLanguageService(ts.createLanguageService(languageServiceHost));
@@ -92,10 +92,14 @@ function getReactivityAnalysis(
 	const leadingOffset = sourceScript.generated ? sourceScript.snapshot.getLength() : 0;
 	const toSourceRange = map
 		? (pos: number, end: number) => {
-			for (const [mappedStart, mappedEnd] of map.toSourceRange(pos - leadingOffset, end - leadingOffset, false)) {
-				return { pos: mappedStart, end: mappedEnd };
+				for (const [mappedStart, mappedEnd] of map.toSourceRange(
+					pos - leadingOffset,
+					end - leadingOffset,
+					false,
+				)) {
+					return { pos: mappedStart, end: mappedEnd };
+				}
 			}
-		}
 		: (pos: number, end: number) => ({ pos, end });
 
 	return analyzer.analyze(sourceFile, position, {
@@ -105,10 +109,7 @@ function getReactivityAnalysis(
 	});
 }
 
-function getInterpolationRanges(
-	session: ts.server.Session,
-	fileName: string,
-) {
+function getInterpolationRanges(session: ts.server.Session, fileName: string) {
 	const { project } = session['getFileAndProject']({
 		file: fileName,
 		projectFileName: undefined,
@@ -131,19 +132,14 @@ function getInterpolationRanges(
 	for (const code of forEachEmbeddedCode(sourceScript.generated.root)) {
 		const codeText = code.snapshot.getText(0, code.snapshot.getLength());
 		if (
-			(
-				code.id.startsWith('template_inline_ts_')
-				&& codeText.startsWith('0 +')
-				&& codeText.endsWith('+ 0;')
-			)
-			|| (code.id.startsWith('style_') && code.id.endsWith('_inline_ts'))
+			(code.id.startsWith('template_inline_ts_') &&
+				codeText.startsWith('0 +') &&
+				codeText.endsWith('+ 0;')) ||
+			(code.id.startsWith('style_') && code.id.endsWith('_inline_ts'))
 		) {
 			for (const mapping of code.mappings) {
 				for (let i = 0; i < mapping.sourceOffsets.length; i++) {
-					ranges.push([
-						mapping.sourceOffsets[i]!,
-						mapping.sourceOffsets[i]! + mapping.lengths[i]!,
-					]);
+					ranges.push([mapping.sourceOffsets[i]!, mapping.sourceOffsets[i]! + mapping.lengths[i]!]);
 				}
 			}
 		}

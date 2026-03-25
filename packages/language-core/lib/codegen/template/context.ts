@@ -128,10 +128,13 @@ export function createTemplateCodegenContext() {
 	const blockConditions: string[] = [];
 	const inlayHints: InlayHintInfo[] = [];
 	const inheritedAttrVars = new Set<string>();
-	const templateRefs = new Map<string, {
-		typeExp: string;
-		offset: number;
-	}[]>();
+	const templateRefs = new Map<
+		string,
+		{
+			typeExp: string;
+			offset: number;
+		}[]
+	>();
 
 	const stack: {
 		ignoreError?: boolean;
@@ -166,18 +169,18 @@ export function createTemplateCodegenContext() {
 		addTemplateRef(name: string, typeExp: string, offset: number) {
 			let refs = templateRefs.get(name);
 			if (!refs) {
-				templateRefs.set(name, refs = []);
+				templateRefs.set(name, (refs = []));
 			}
 			refs.push({ typeExp, offset });
 		},
 		recordComponentAccess(source: string, name: string, offset?: number) {
 			let map = componentAccessMap.get(name);
 			if (!map) {
-				componentAccessMap.set(name, map = new Map());
+				componentAccessMap.set(name, (map = new Map()));
 			}
 			let arr = map.get(source);
 			if (!arr) {
-				map.set(source, arr = new Set());
+				map.set(source, (arr = new Set()));
 			}
 			if (offset !== undefined) {
 				arr.add(offset);
@@ -205,7 +208,7 @@ export function createTemplateCodegenContext() {
 		getHoistVariable(originalVar: string) {
 			let name = hoistVars.get(originalVar);
 			if (name === undefined) {
-				hoistVars.set(originalVar, name = `__VLS_${variableId++}`);
+				hoistVars.set(originalVar, (name = `__VLS_${variableId++}`));
 			}
 			return name;
 		},
@@ -225,13 +228,15 @@ export function createTemplateCodegenContext() {
 				yield `if (!${condition}) return${endOfLine}`;
 			}
 		},
-		enter(node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode) {
+		enter(
+			node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode,
+		) {
 			if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 				commentBuffer.push(node);
 				return false;
 			}
 
-			const data: typeof stack[number] = {};
+			const data: (typeof stack)[number] = {};
 			const comments = [...commentBuffer];
 			commentBuffer.length = 0;
 
@@ -274,18 +279,14 @@ export function createTemplateCodegenContext() {
 			const data = stack.pop()!;
 			commentBuffer.length = 0;
 			if (data.expectError !== undefined) {
-				const token = yield* startBoundary(
-					'template',
-					data.expectError.node.loc.start.offset,
-					{
-						verification: {
-							// If no errors/warnings/diagnostics were reported within the region of code covered
-							// by the @vue-expect-error directive, then we should allow any `unused @ts-expect-error`
-							// diagnostics to be reported upward.
-							shouldReport: () => data.expectError!.token === 0,
-						},
+				const token = yield* startBoundary('template', data.expectError.node.loc.start.offset, {
+					verification: {
+						// If no errors/warnings/diagnostics were reported within the region of code covered
+						// by the @vue-expect-error directive, then we should allow any `unused @ts-expect-error`
+						// diagnostics to be reported upward.
+						shouldReport: () => data.expectError!.token === 0,
 					},
-				);
+				});
 				yield `// @ts-expect-error`;
 				yield endBoundary(token, data.expectError.node.loc.end.offset);
 				yield `${newLine}${endOfLine}`;
@@ -333,9 +334,9 @@ export function createTemplateCodegenContext() {
 					verification: {
 						shouldReport: (source, code) => {
 							if (
-								typeof features.verification !== 'object'
-								|| !features.verification.shouldReport
-								|| features.verification.shouldReport(source, code) === true
+								typeof features.verification !== 'object' ||
+								!features.verification.shouldReport ||
+								features.verification.shouldReport(source, code) === true
 							) {
 								data.expectError!.token++;
 							}

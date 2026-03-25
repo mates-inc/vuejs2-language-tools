@@ -13,20 +13,11 @@ export function* generatePropertyAccess(
 	features: VueCodeInformation,
 ): Generator<Code> {
 	if (code.startsWith('[') && code.endsWith(']')) {
-		yield* generateInterpolation(
-			options,
-			ctx,
-			options.template,
-			features,
-			code,
-			offset,
-		);
-	}
-	else if (identifierRegex.test(code)) {
+		yield* generateInterpolation(options, ctx, options.template, features, code, offset);
+	} else if (identifierRegex.test(code)) {
 		yield `.`;
 		yield [code, 'template', offset, features];
-	}
-	else {
+	} else {
 		yield `[`;
 		yield* generateStringLiteralKey(code, offset, features);
 		yield `]`;

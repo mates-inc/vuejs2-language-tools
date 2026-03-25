@@ -18,5 +18,5 @@ export function getElementNames(
 		return [];
 	}
 
-	return elements.type.getProperties().map(c => c.name);
+	return elements.type.getProperties().map((c) => c.name);
 }

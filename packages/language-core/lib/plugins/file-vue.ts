@@ -6,7 +6,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 		version: 2.2,
 
 		getLanguageId(fileName) {
-			if (vueCompilerOptions.extensions.some(ext => fileName.endsWith(ext))) {
+			if (vueCompilerOptions.extensions.some((ext) => fileName.endsWith(ext))) {
 				return 'vue';
 			}
 		},
@@ -23,8 +23,10 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			for (const error of sfc.errors) {
 				// Handle 'Element is missing end tag.' error, see #4893
 				if (
-					'code' in error && error.code === 24 && sfc.descriptor.template
-					&& error.loc?.start.line === sfc.descriptor.template.loc.start.line
+					'code' in error &&
+					error.code === 24 &&
+					sfc.descriptor.template &&
+					error.loc?.start.line === sfc.descriptor.template.loc.start.line
 				) {
 					const template = sfc.descriptor.template;
 					const templateText = template.content;
@@ -46,19 +48,20 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 				sfc.descriptor.scriptSetup,
 				...sfc.descriptor.styles,
 				...sfc.descriptor.customBlocks,
-			].filter(block => !!block);
+			].filter((block) => !!block);
 
-			const hitBlock = blocks.find(block =>
-				change.start >= block.loc.start.offset && change.end <= block.loc.end.offset
+			const hitBlock = blocks.find(
+				(block) => change.start >= block.loc.start.offset && change.end <= block.loc.end.offset,
 			);
 			if (!hitBlock) {
 				return;
 			}
 
 			const oldContent = hitBlock.content;
-			const newContent = hitBlock.content = hitBlock.content.slice(0, change.start - hitBlock.loc.start.offset)
-				+ change.newText
-				+ hitBlock.content.slice(change.end - hitBlock.loc.start.offset);
+			const newContent = (hitBlock.content =
+				hitBlock.content.slice(0, change.start - hitBlock.loc.start.offset) +
+				change.newText +
+				hitBlock.content.slice(change.end - hitBlock.loc.start.offset));
 
 			// #3449
 			const endTagRegex = new RegExp(`</\\s*${hitBlock.type}\\s*>`);

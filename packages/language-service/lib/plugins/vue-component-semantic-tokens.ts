@@ -3,9 +3,10 @@ import { forEachElementNode, hyphenateTag } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(
-	{ getComponentNames, getElementNames }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	getComponentNames,
+	getElementNames,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	return {
 		name: 'vue-component-semantic-tokens',
 		capabilities: {
@@ -33,18 +34,15 @@ export function create(
 					const start = document.offsetAt(range.start);
 					const end = document.offsetAt(range.end);
 
-					const validComponentNames = await getComponentNames(info.root.fileName) ?? [];
-					const elements = new Set(await getElementNames(info.root.fileName) ?? []);
+					const validComponentNames = (await getComponentNames(info.root.fileName)) ?? [];
+					const elements = new Set((await getElementNames(info.root.fileName)) ?? []);
 					const components = new Set([
 						...validComponentNames,
 						...validComponentNames.map(hyphenateTag),
 					]);
 
 					for (const node of forEachElementNode(template.ast)) {
-						if (
-							node.loc.end.offset <= start
-							|| node.loc.start.offset >= end
-						) {
+						if (node.loc.end.offset <= start || node.loc.start.offset >= end) {
 							continue;
 						}
 						if (components.has(node.tag) && !elements.has(node.tag)) {
@@ -70,13 +68,7 @@ export function create(
 
 					for (const span of componentSpans) {
 						const position = document.positionAt(span.start);
-						result.push([
-							position.line,
-							position.character,
-							span.length,
-							tokenType,
-							0,
-						]);
+						result.push([position.line, position.character, span.length, tokenType, 0]);
 					}
 
 					return result;

@@ -20,16 +20,20 @@ export function getComponentMeta(
 	componentNode: ts.Node,
 	componentType: ts.Type,
 	options: MetaCheckerSchemaOptions,
-	deprecatedOptions: { noDeclarations: boolean; rawType: boolean } = { noDeclarations: true, rawType: false },
+	deprecatedOptions: { noDeclarations: boolean; rawType: boolean } = {
+		noDeclarations: true,
+		rawType: false,
+	},
 ): ComponentMeta {
 	const componentSymbol = typeChecker.getSymbolAtLocation(componentNode);
 
 	let componentFile = componentNode.getSourceFile();
 
 	if (componentSymbol) {
-		const symbol = componentSymbol.flags & ts.SymbolFlags.Alias
-			? typeChecker.getAliasedSymbol(componentSymbol)
-			: componentType.symbol;
+		const symbol =
+			componentSymbol.flags & ts.SymbolFlags.Alias
+				? typeChecker.getAliasedSymbol(componentSymbol)
+				: componentType.symbol;
 		const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
 
 		if (declaration) {
@@ -85,24 +89,37 @@ export function getComponentMeta(
 
 		const properties = propsType.getProperties();
 		const eventProps = new Set(
-			meta.events.map(event => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
+			meta.events.map((event) => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
 		);
 
 		result = properties
-			.map(prop => {
-				const {
-					resolveNestedProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+			.map((prop) => {
+				const { resolveNestedProperties } = createSchemaResolvers(
+					ts,
+					typeChecker,
+					printer,
+					language,
+					getSourceScript,
+					options,
+					deprecatedOptions,
+				);
 
 				return resolveNestedProperties(prop);
 			})
 			.filter((prop): prop is PropertyMeta => !!prop && !eventProps.has(prop.name));
 
-		const defaults = getDefaultsFromScriptSetup(ts, printer, getSourceScript(componentFile.fileName));
+		const defaults = getDefaultsFromScriptSetup(
+			ts,
+			printer,
+			getSourceScript(componentFile.fileName),
+		);
 
 		for (const prop of result) {
 			if (prop.name.match(/^onVnode[A-Z]/)) {
-				prop.name = 'onVue:' + prop.name['onVnode'.length]?.toLowerCase() + prop.name.slice('onVnode'.length + 1);
+				prop.name =
+					'onVue:' +
+					prop.name['onVnode'.length]?.toLowerCase() +
+					prop.name.slice('onVnode'.length + 1);
 			}
 			prop.default ??= defaults?.get(prop.name);
 		}
@@ -116,13 +133,21 @@ export function getComponentMeta(
 		if (emitType) {
 			const calls = emitType.getCallSignatures();
 
-			return calls.map(call => {
-				const {
-					resolveEventSignature,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+			return calls
+				.map((call) => {
+					const { resolveEventSignature } = createSchemaResolvers(
+						ts,
+						typeChecker,
+						printer,
+						language,
+						getSourceScript,
+						options,
+						deprecatedOptions,
+					);
 
-				return resolveEventSignature(call);
-			}).filter(event => event.name);
+					return resolveEventSignature(call);
+				})
+				.filter((event) => event.name);
 		}
 
 		return [];
@@ -134,10 +159,16 @@ export function getComponentMeta(
 		if (slotsType) {
 			const properties = slotsType.getProperties();
 
-			return properties.map(prop => {
-				const {
-					resolveSlotProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+			return properties.map((prop) => {
+				const { resolveSlotProperties } = createSchemaResolvers(
+					ts,
+					typeChecker,
+					printer,
+					language,
+					getSourceScript,
+					options,
+					deprecatedOptions,
+				);
 
 				return resolveSlotProperties(prop);
 			});
@@ -152,20 +183,27 @@ export function getComponentMeta(
 		if (exposedType) {
 			const propsType = inferComponentProps(typeChecker, componentType);
 			const propsProperties = propsType?.getProperties() ?? [];
-			const properties = exposedType.getProperties().filter(prop =>
-				// only exposed props will have at least one declaration and no valueDeclaration
-				prop.declarations?.length
-				&& !prop.valueDeclaration
-				// Cross-check with props to avoid including props here
-				&& (!propsProperties.length || !propsProperties.some(({ name }) => name === prop.name))
-				// Exclude $slots
-				&& prop.name !== '$slots'
+			const properties = exposedType.getProperties().filter(
+				(prop) =>
+					// only exposed props will have at least one declaration and no valueDeclaration
+					prop.declarations?.length &&
+					!prop.valueDeclaration &&
+					// Cross-check with props to avoid including props here
+					(!propsProperties.length || !propsProperties.some(({ name }) => name === prop.name)) &&
+					// Exclude $slots
+					prop.name !== '$slots',
 			);
 
-			return properties.map(prop => {
-				const {
-					resolveExposedProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+			return properties.map((prop) => {
+				const { resolveExposedProperties } = createSchemaResolvers(
+					ts,
+					typeChecker,
+					printer,
+					language,
+					getSourceScript,
+					options,
+					deprecatedOptions,
+				);
 
 				return resolveExposedProperties(prop);
 			});
@@ -180,7 +218,7 @@ export function getComponentMeta(
 		// const __VLS_export = ...
 		const text = componentFile.text.slice(decl.pos, decl.end);
 		if (text.includes(core.names._export)) {
-			ts.forEachChild(componentFile, child2 => {
+			ts.forEachChild(componentFile, (child2) => {
 				if (ts.isVariableStatement(child2)) {
 					for (const { name, initializer } of child2.declarationList.declarations) {
 						if (name.getText() === core.names._export && initializer) {
@@ -202,9 +240,8 @@ export function getComponentMeta(
 				// Handle both string and array of comment parts
 				if (typeof jsDoc.comment === 'string') {
 					return jsDoc.comment;
-				}
-				else if (Array.isArray(jsDoc.comment)) {
-					return jsDoc.comment.map(part => (part as any).text || '').join('');
+				} else if (Array.isArray(jsDoc.comment)) {
+					return jsDoc.comment.map((part) => (part as any).text || '').join('');
 				}
 			}
 		}

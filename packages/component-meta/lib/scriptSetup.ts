@@ -14,14 +14,13 @@ export function getDefaultsFromScriptSetup(
 	if (!sourceFile) {
 		return;
 	}
-	const scriptSetupRanges = core.parseScriptSetupRanges(ts, sourceFile, virtualCode.vueCompilerOptions);
+	const scriptSetupRanges = core.parseScriptSetupRanges(
+		ts,
+		sourceFile,
+		virtualCode.vueCompilerOptions,
+	);
 	if (scriptSetupRanges) {
-		return collectPropDefaultsFromScriptSetup(
-			ts,
-			printer,
-			sourceFile,
-			scriptSetupRanges,
-		);
+		return collectPropDefaultsFromScriptSetup(ts, printer, sourceFile, scriptSetupRanges);
 	}
 }
 
@@ -45,8 +44,7 @@ function collectPropDefaultsFromScriptSetup(
 				}
 			}
 		}
-	}
-	else if (scriptSetupRanges.defineProps?.destructured) {
+	} else if (scriptSetupRanges.defineProps?.destructured) {
 		for (const [name, initializer] of scriptSetupRanges.defineProps.destructured) {
 			if (initializer) {
 				const expText = printer.printNode(ts.EmitHint.Expression, initializer, sourceFile);
@@ -57,7 +55,9 @@ function collectPropDefaultsFromScriptSetup(
 
 	if (scriptSetupRanges.defineModel) {
 		for (const defineModel of scriptSetupRanges.defineModel) {
-			const obj = defineModel.arg ? findObjectLiteralExpression(ts, defineModel.arg.node) : undefined;
+			const obj = defineModel.arg
+				? findObjectLiteralExpression(ts, defineModel.arg.node)
+				: undefined;
 			if (obj) {
 				const name = defineModel.name
 					? sourceFile.text.slice(defineModel.name.start, defineModel.name.end).slice(1, -1)
@@ -73,15 +73,12 @@ function collectPropDefaultsFromScriptSetup(
 	return result;
 }
 
-function findObjectLiteralExpression(
-	ts: typeof import('typescript'),
-	node: ts.Node,
-) {
+function findObjectLiteralExpression(ts: typeof import('typescript'), node: ts.Node) {
 	if (ts.isObjectLiteralExpression(node)) {
 		return node;
 	}
 	let result: ts.ObjectLiteralExpression | undefined;
-	node.forEachChild(child => {
+	node.forEachChild((child) => {
 		if (!result) {
 			result = findObjectLiteralExpression(ts, child);
 		}
@@ -102,7 +99,9 @@ function resolveModelOption(
 			const name = prop.name.getText(sourceFile);
 			if (name === 'default') {
 				const expNode = resolveDefaultOptionExpression(ts, prop.initializer);
-				const expText = printer.printNode(ts.EmitHint.Expression, expNode, sourceFile) ?? expNode.getText(sourceFile);
+				const expText =
+					printer.printNode(ts.EmitHint.Expression, expNode, sourceFile) ??
+					expNode.getText(sourceFile);
 				_default = expText;
 			}
 		}
@@ -118,11 +117,9 @@ export function resolveDefaultOptionExpression(
 	if (ts.isArrowFunction(_default)) {
 		if (ts.isBlock(_default.body)) {
 			return _default; // TODO
-		}
-		else if (ts.isParenthesizedExpression(_default.body)) {
+		} else if (ts.isParenthesizedExpression(_default.body)) {
 			return _default.body.expression;
-		}
-		else {
+		} else {
 			return _default.body;
 		}
 	}

@@ -34,14 +34,11 @@ export function* generateElementProps(
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 
 	for (const prop of props) {
-		if (
-			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-			&& prop.name === 'on'
-		) {
+		if (prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === 'on') {
 			if (
-				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-				&& !prop.arg.loc.source.startsWith('[')
-				&& !prop.arg.loc.source.endsWith(']')
+				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION &&
+				!prop.arg.loc.source.startsWith('[') &&
+				!prop.arg.loc.source.endsWith(']')
 			) {
 				if (!isComponent) {
 					yield `...{ `;
@@ -49,25 +46,19 @@ export function* generateElementProps(
 					yield `: `;
 					yield* generateEventExpression(options, ctx, prop);
 					yield `},`;
-				}
-				else {
+				} else {
 					yield `...{ '${camelize('on-' + prop.arg.loc.source)}': {} as any },`;
 				}
 				yield newLine;
-			}
-			else if (
-				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-				&& prop.arg.loc.source.startsWith('[')
-				&& prop.arg.loc.source.endsWith(']')
+			} else if (
+				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION &&
+				prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION &&
+				prop.arg.loc.source.startsWith('[') &&
+				prop.arg.loc.source.endsWith(']')
 			) {
 				failGeneratedExpressions?.push({ node: prop.arg, prefix: `(`, suffix: `)` });
 				failGeneratedExpressions?.push({ node: prop.exp, prefix: `() => {`, suffix: `}` });
-			}
-			else if (
-				!prop.arg
-				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-			) {
+			} else if (!prop.arg && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 				failGeneratedExpressions?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
 			}
 		}
@@ -75,27 +66,25 @@ export function* generateElementProps(
 
 	for (const prop of props) {
 		if (
-			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-			&& (
-				(prop.name === 'bind' && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION)
-				|| prop.name === 'model'
-			)
-			&& (!prop.exp || prop.exp.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION)
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE &&
+			((prop.name === 'bind' && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) ||
+				prop.name === 'model') &&
+			(!prop.exp || prop.exp.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION)
 		) {
 			let propName: string | undefined;
 
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-				propName = prop.arg.constType === CompilerDOM.ConstantTypes.CAN_STRINGIFY
-					? prop.arg.content
-					: prop.arg.loc.source;
-			}
-			else {
+				propName =
+					prop.arg.constType === CompilerDOM.ConstantTypes.CAN_STRINGIFY
+						? prop.arg.content
+						: prop.arg.loc.source;
+			} else {
 				propName = getModelPropName(node, options.vueCompilerOptions);
 			}
 
 			if (
-				propName === undefined
-				|| options.vueCompilerOptions.dataAttributes.some(pattern => isMatch(propName!, pattern))
+				propName === undefined ||
+				options.vueCompilerOptions.dataAttributes.some((pattern) => isMatch(propName!, pattern))
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 					failGeneratedExpressions?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
@@ -104,8 +93,8 @@ export function* generateElementProps(
 			}
 
 			if (
-				prop.name === 'bind'
-				&& prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')
+				prop.name === 'bind' &&
+				prop.modifiers.some((m) => m.content === 'prop' || m.content === 'attr')
 			) {
 				propName = propName.slice(1);
 			}
@@ -131,8 +120,7 @@ export function* generateElementProps(
 					features,
 					shouldCamelize,
 				);
-			}
-			else {
+			} else {
 				const token2 = yield* startBoundary(
 					'template',
 					prop.loc.start.offset,
@@ -143,7 +131,11 @@ export function* generateElementProps(
 			}
 			yield `: `;
 			const argLoc = prop.arg?.loc ?? prop.loc;
-			const token3 = yield* startBoundary('template', argLoc.start.offset, codeFeatures.verification);
+			const token3 = yield* startBoundary(
+				'template',
+				argLoc.start.offset,
+				codeFeatures.verification,
+			);
 			yield* generatePropExp(options, ctx, prop, prop.exp);
 			yield endBoundary(token3, argLoc.end.offset);
 			yield endBoundary(token, prop.loc.end.offset);
@@ -153,17 +145,23 @@ export function* generateElementProps(
 			yield `,${newLine}`;
 
 			if (isComponent && prop.name === 'model' && prop.modifiers.length) {
-				const propertyName = prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					? !prop.arg.isStatic
-						? `[__VLS_tryAsConstant(\`\${${prop.arg.content}}Modifiers\`)]`
-						: camelize(propName) + `Modifiers`
-					: `modelModifiers`;
+				const propertyName =
+					prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+						? !prop.arg.isStatic
+							? `[__VLS_tryAsConstant(\`\${${prop.arg.content}}Modifiers\`)]`
+							: camelize(propName) + `Modifiers`
+						: `modelModifiers`;
 				yield* generateModifiers(options, ctx, prop, propertyName);
 				yield newLine;
 			}
-		}
-		else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-			if (options.vueCompilerOptions.dataAttributes.some(pattern => isMatch(prop.name, pattern))) {
+		} else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
+			if (
+				options.vueCompilerOptions.dataAttributes.some((pattern) => isMatch(prop.name, pattern)) ||
+				// Vue 2 Transition doesn't support "persisted" property but `@vue/compiler-dom` always adds it.
+				(options.vueCompilerOptions.target < 3 &&
+					prop.name === 'persisted' &&
+					node.tag.toLowerCase() === 'transition')
+			) {
 				continue;
 			}
 
@@ -174,15 +172,21 @@ export function* generateElementProps(
 			if (shouldSpread) {
 				yield `...{ `;
 			}
-			const token = yield* startBoundary('template', prop.loc.start.offset, codeFeatures.verification);
-			const prefix = options.template.content.slice(prop.loc.start.offset, prop.loc.start.offset + 1);
+			const token = yield* startBoundary(
+				'template',
+				prop.loc.start.offset,
+				codeFeatures.verification,
+			);
+			const prefix = options.template.content.slice(
+				prop.loc.start.offset,
+				prop.loc.start.offset + 1,
+			);
 			if (prefix === '.' || prefix === '#') {
 				// Pug shorthand syntax
 				for (const char of prop.name) {
 					yield [char, 'template', prop.loc.start.offset, features];
 				}
-			}
-			else {
+			} else {
 				yield* generateObjectProperty(
 					options,
 					ctx,
@@ -195,11 +199,9 @@ export function* generateElementProps(
 			yield `: `;
 			if (prop.name === 'style') {
 				yield `{}`;
-			}
-			else if (prop.value) {
+			} else if (prop.value) {
 				yield* generateAttrValue(prop.value, codeFeatures.withoutNavigation);
-			}
-			else {
+			} else {
 				yield `true`;
 			}
 			yield endBoundary(token, prop.loc.end.offset);
@@ -207,24 +209,21 @@ export function* generateElementProps(
 				yield ` }`;
 			}
 			yield `,${newLine}`;
-		}
-		else if (
-			prop.name === 'bind'
-			&& !prop.arg
-			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+		} else if (
+			prop.name === 'bind' &&
+			!prop.arg &&
+			prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 		) {
 			if (prop.exp.loc.source === '$attrs') {
 				failGeneratedExpressions?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
-			}
-			else {
-				const token = yield* startBoundary('template', prop.exp.loc.start.offset, codeFeatures.verification);
-				yield `...`;
-				yield* generatePropExp(
-					options,
-					ctx,
-					prop,
-					prop.exp,
+			} else {
+				const token = yield* startBoundary(
+					'template',
+					prop.exp.loc.start.offset,
+					codeFeatures.verification,
 				);
+				yield `...`;
+				yield* generatePropExp(options, ctx, prop, prop.exp);
 				yield endBoundary(token, prop.exp.loc.end.offset);
 				yield `,${newLine}`;
 			}
@@ -240,8 +239,7 @@ export function* generatePropExp(
 ): Generator<Code> {
 	if (!exp) {
 		yield `{}`;
-	}
-	else if (prop.arg?.loc.start.offset !== prop.exp?.loc.start.offset) {
+	} else if (prop.arg?.loc.start.offset !== prop.exp?.loc.start.offset) {
 		yield* generateInterpolation(
 			options,
 			ctx,
@@ -252,29 +250,21 @@ export function* generatePropExp(
 			`(`,
 			`)`,
 		);
-	}
-	else {
+	} else {
 		const propVariableName = camelize(exp.loc.source);
 
 		if (identifierRegex.test(propVariableName)) {
-			const codes = generateCamelized(
-				exp.loc.source,
-				'template',
-				exp.loc.start.offset,
-				{
-					...codeFeatures.withoutHighlightAndCompletion,
-					__shorthandExpression: 'html',
-				},
-			);
+			const codes = generateCamelized(exp.loc.source, 'template', exp.loc.start.offset, {
+				...codeFeatures.withoutHighlightAndCompletion,
+				__shorthandExpression: 'html',
+			});
 
-			if (ctx.scopes.some(scope => scope.has(propVariableName))) {
+			if (ctx.scopes.some((scope) => scope.has(propVariableName))) {
 				yield* codes;
-			}
-			else if (options.setupRefs.has(propVariableName)) {
+			} else if (options.setupRefs.has(propVariableName)) {
 				yield* codes;
 				yield `.value`;
-			}
-			else {
+			} else {
 				ctx.recordComponentAccess('template', propVariableName, exp.loc.start.offset);
 				yield names.ctx;
 				yield `.`;
@@ -303,20 +293,18 @@ function getShouldCamelize(
 	propName: string,
 ) {
 	return (
-		prop.type !== CompilerDOM.NodeTypes.DIRECTIVE
-		|| !prop.arg
-		|| (prop.arg.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.arg.isStatic)
-	)
-		&& hyphenateAttr(propName) === propName
-		&& !options.vueCompilerOptions.htmlAttributes.some(pattern => isMatch(propName, pattern));
+		(prop.type !== CompilerDOM.NodeTypes.DIRECTIVE ||
+			!prop.arg ||
+			(prop.arg.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.arg.isStatic)) &&
+		hyphenateAttr(propName) === propName &&
+		!options.vueCompilerOptions.htmlAttributes.some((pattern) => isMatch(propName, pattern))
+	);
 }
 
 function getPropsCodeFeatures(strictPropsCheck: boolean): VueCodeInformation {
 	return {
 		...codeFeatures.withoutHighlightAndCompletion,
-		...strictPropsCheck
-			? codeFeatures.verification
-			: codeFeatures.doNotReportTs2353AndTs2561,
+		...(strictPropsCheck ? codeFeatures.verification : codeFeatures.doNotReportTs2353AndTs2561),
 	};
 }
 
@@ -332,7 +320,7 @@ function getModelPropName(node: CompilerDOM.ElementNode, vueCompilerOptions: Vue
 						let failed = false;
 						for (const attr in attrs) {
 							const attrNode = node.props.find(
-								prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === attr,
+								(prop) => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === attr,
 							) as CompilerDOM.AttributeNode | undefined;
 							if (!attrNode || attrNode.value?.content !== attrs[attr]) {
 								failed = true;
@@ -361,5 +349,5 @@ function getModelPropName(node: CompilerDOM.ElementNode, vueCompilerOptions: Vue
 		}
 	}
 
-	return 'modelValue';
+	return vueCompilerOptions.target < 3 ? 'value' : 'modelValue';
 }

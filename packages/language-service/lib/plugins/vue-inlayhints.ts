@@ -19,7 +19,8 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 
 					const settings: Record<string, boolean> = {};
 					async function getSettingEnabled(key: string) {
-						return settings[key] ??= await context.env.getConfiguration<boolean>?.(key) ?? false;
+						return (settings[key] ??=
+							(await context.env.getConfiguration<boolean>?.(key)) ?? false);
 					}
 
 					const result: InlayHint[] = [];
@@ -27,8 +28,8 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 
 					const codegen = tsCodegen.get(sfc);
 					const inlayHints = [
-						...codegen?.getGeneratedTemplate()?.inlayHints ?? [],
-						...codegen?.getGeneratedScript().inlayHints ?? [],
+						...(codegen?.getGeneratedTemplate()?.inlayHints ?? []),
+						...(codegen?.getGeneratedScript().inlayHints ?? []),
 					];
 					const scriptSetupRanges = codegen?.getScriptSetupRanges();
 
@@ -37,13 +38,11 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						const enabled = await getSettingEnabled(setting);
 
 						if (enabled) {
-							for (
-								const [prop, isShorthand] of findDestructuredProps(
-									ts,
-									sfc.scriptSetup.ast,
-									scriptSetupRanges.defineProps.destructured.keys(),
-								)
-							) {
+							for (const [prop, isShorthand] of findDestructuredProps(
+								ts,
+								sfc.scriptSetup.ast,
+								scriptSetupRanges.defineProps.destructured.keys(),
+							)) {
 								const name = prop.text;
 								const end = prop.getEnd();
 								const pos = isShorthand ? end : end - name.length;
@@ -58,16 +57,12 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						}
 					}
 
-					const blocks = [
-						sfc.template,
-						sfc.script,
-						sfc.scriptSetup,
-					];
+					const blocks = [sfc.template, sfc.script, sfc.scriptSetup];
 					const start = document.offsetAt(range.start);
 					const end = document.offsetAt(range.end);
 
 					for (const hint of inlayHints) {
-						const block = blocks.find(block => block?.name === hint.blockName);
+						const block = blocks.find((block) => block?.name === hint.blockName);
 						if (!block) {
 							continue;
 						}
@@ -90,9 +85,9 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 							kind: 2 satisfies typeof InlayHintKind.Parameter,
 							tooltip: hint.tooltip
 								? {
-									kind: 'markdown',
-									value: hint.tooltip,
-								}
+										kind: 'markdown',
+										value: hint.tooltip,
+									}
 								: undefined,
 						});
 					}
@@ -128,7 +123,7 @@ export function findDestructuredProps(
 	}
 
 	function pushScope() {
-		scopeStack.push(currentScope = Object.create(currentScope));
+		scopeStack.push((currentScope = Object.create(currentScope)));
 	}
 
 	function popScope() {
@@ -151,32 +146,25 @@ export function findDestructuredProps(
 	return references;
 
 	function walkScope(node: ts.Node, isRoot = false) {
-		ts.forEachChild(node, stmt => {
+		ts.forEachChild(node, (stmt) => {
 			if (ts.isVariableStatement(stmt)) {
 				for (const decl of stmt.declarationList.declarations) {
 					walkVariableDeclaration(decl, isRoot);
 				}
-			}
-			else if (
-				ts.isFunctionDeclaration(stmt)
-				|| ts.isClassDeclaration(stmt)
-			) {
-				const declare = ts.getModifiers(stmt)?.find(modifier => modifier.kind === ts.SyntaxKind.DeclareKeyword);
+			} else if (ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt)) {
+				const declare = ts
+					.getModifiers(stmt)
+					?.find((modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword);
 				if (!stmt.name || declare) {
 					return;
 				}
 				registerLocalBinding(stmt.name);
-			}
-			else if (
-				(ts.isForOfStatement(stmt) || ts.isForInStatement(stmt))
-				&& ts.isVariableDeclarationList(stmt.initializer)
+			} else if (
+				(ts.isForOfStatement(stmt) || ts.isForInStatement(stmt)) &&
+				ts.isVariableDeclarationList(stmt.initializer)
 			) {
 				walkVariableDeclaration(stmt.initializer.declarations[0]!, isRoot);
-			}
-			else if (
-				ts.isLabeledStatement(stmt)
-				&& ts.isVariableDeclaration(stmt.statement)
-			) {
+			} else if (ts.isLabeledStatement(stmt) && ts.isVariableDeclaration(stmt.statement)) {
 				walkVariableDeclaration(stmt.statement, isRoot);
 			}
 		});
@@ -184,16 +172,16 @@ export function findDestructuredProps(
 
 	function walkVariableDeclaration(decl: ts.VariableDeclaration, isRoot = false) {
 		const { initializer, name } = decl;
-		const isDefineProps = isRoot
-			&& initializer
-			&& ts.isCallExpression(initializer)
-			&& initializer.expression.getText(ast) === 'defineProps';
+		const isDefineProps =
+			isRoot &&
+			initializer &&
+			ts.isCallExpression(initializer) &&
+			initializer.expression.getText(ast) === 'defineProps';
 
 		for (const { id } of collectBindingIdentifiers(ts, name)) {
 			if (isDefineProps) {
 				excludedIds.add(id);
-			}
-			else {
+			} else {
 				registerLocalBinding(id);
 			}
 		}
@@ -213,7 +201,7 @@ export function findDestructuredProps(
 	}
 
 	function walk(parent: ts.Node) {
-		ts.forEachChild(parent, node => {
+		ts.forEachChild(parent, (node) => {
 			if (enter(node) ?? true) {
 				walk(node);
 				leave(node);
@@ -221,10 +209,7 @@ export function findDestructuredProps(
 		});
 
 		function enter(node: ts.Node) {
-			if (
-				ts.isTypeLiteralNode(node)
-				|| ts.isTypeReferenceNode(node)
-			) {
+			if (ts.isTypeLiteralNode(node) || ts.isTypeReferenceNode(node)) {
 				return false;
 			}
 
@@ -247,21 +232,13 @@ export function findDestructuredProps(
 				return;
 			}
 
-			if (
-				ts.isBlock(node)
-				&& !ts.isFunctionLike(parent)
-				&& !ts.isCatchClause(parent)
-			) {
+			if (ts.isBlock(node) && !ts.isFunctionLike(parent) && !ts.isCatchClause(parent)) {
 				pushScope();
 				walkScope(node);
 				return;
 			}
 
-			if (
-				ts.isIdentifier(node)
-				&& isReferencedIdentifier(node, parent)
-				&& !excludedIds.has(node)
-			) {
+			if (ts.isIdentifier(node) && isReferencedIdentifier(node, parent) && !excludedIds.has(node)) {
 				const name = node.text;
 				if (currentScope![name]) {
 					const isShorthand = ts.isShorthandPropertyAssignment(parent);
@@ -272,13 +249,9 @@ export function findDestructuredProps(
 
 		function leave(node: ts.Node) {
 			if (
-				ts.isFunctionLike(node)
-				|| ts.isCatchClause(node)
-				|| (
-					ts.isBlock(node)
-					&& !ts.isFunctionLike(parent)
-					&& !ts.isCatchClause(parent)
-				)
+				ts.isFunctionLike(node) ||
+				ts.isCatchClause(node) ||
+				(ts.isBlock(node) && !ts.isFunctionLike(parent) && !ts.isCatchClause(parent))
 			) {
 				popScope();
 			}
@@ -286,10 +259,7 @@ export function findDestructuredProps(
 	}
 
 	// TODO: more conditions
-	function isReferencedIdentifier(
-		id: ts.Identifier,
-		parent: ts.Node | null,
-	) {
+	function isReferencedIdentifier(id: ts.Identifier, parent: ts.Node | null) {
 		if (!parent) {
 			return false;
 		}
@@ -299,18 +269,18 @@ export function findDestructuredProps(
 		}
 
 		if (
-			ts.isExpressionWithTypeArguments(parent)
-			|| ts.isInterfaceDeclaration(parent)
-			|| ts.isTypeAliasDeclaration(parent)
-			|| ts.isPropertySignature(parent)
+			ts.isExpressionWithTypeArguments(parent) ||
+			ts.isInterfaceDeclaration(parent) ||
+			ts.isTypeAliasDeclaration(parent) ||
+			ts.isPropertySignature(parent)
 		) {
 			return false;
 		}
 
 		if (
-			ts.isPropertyAccessExpression(parent)
-			|| ts.isPropertyAssignment(parent)
-			|| ts.isPropertyDeclaration(parent)
+			ts.isPropertyAccessExpression(parent) ||
+			ts.isPropertyAssignment(parent) ||
+			ts.isPropertyDeclaration(parent)
 		) {
 			if (parent.name === id) {
 				return false;
@@ -318,9 +288,9 @@ export function findDestructuredProps(
 		}
 
 		if (
-			ts.isBindingElement(parent)
-			|| ts.isImportSpecifier(parent)
-			|| ts.isExportSpecifier(parent)
+			ts.isBindingElement(parent) ||
+			ts.isImportSpecifier(parent) ||
+			ts.isExportSpecifier(parent)
 		) {
 			if (parent.propertyName === id) {
 				return false;

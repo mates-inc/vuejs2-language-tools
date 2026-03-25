@@ -2,10 +2,7 @@ import type { LanguageServiceContext, SourceScript } from '@volar/language-servi
 import type { VueVirtualCode } from '@vue/language-core';
 import { URI } from 'vscode-uri';
 
-export function resolveEmbeddedCode(
-	context: LanguageServiceContext,
-	uriStr: string,
-) {
+export function resolveEmbeddedCode(context: LanguageServiceContext, uriStr: string) {
 	const uri = URI.parse(uriStr);
 	const decoded = context.decodeEmbeddedDocumentUri(uri);
 	if (!decoded) {

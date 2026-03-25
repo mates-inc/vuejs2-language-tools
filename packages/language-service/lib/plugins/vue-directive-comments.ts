@@ -1,4 +1,8 @@
-import type { CompletionItem, InsertTextFormat, LanguageServicePlugin } from '@volar/language-service';
+import type {
+	CompletionItem,
+	InsertTextFormat,
+	LanguageServicePlugin,
+} from '@volar/language-service';
 
 const cmds: [string, string?][] = [
 	['vue-ignore'],
@@ -28,7 +32,10 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const line = document.getText({ start: { line: position.line, character: 0 }, end: position });
+					const line = document.getText({
+						start: { line: position.line, character: 0 },
+						end: position,
+					});
 					const cmdStart = line.match(directiveCommentReg);
 					if (!cmdStart) {
 						return;

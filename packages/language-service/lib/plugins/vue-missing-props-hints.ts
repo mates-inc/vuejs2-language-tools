@@ -11,9 +11,11 @@ import type { PropertyMeta } from '../../../component-meta';
 import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(
-	{ getComponentNames, getElementNames, getComponentMeta }: import('@vue/typescript-plugin/lib/requests').Requests,
-): LanguageServicePlugin {
+export function create({
+	getComponentNames,
+	getElementNames,
+	getComponentMeta,
+}: import('@vue/typescript-plugin/lib/requests').Requests): LanguageServicePlugin {
 	return {
 		name: 'vue-missing-props-hints',
 		capabilities: {
@@ -29,7 +31,8 @@ export function create(
 						return;
 					}
 
-					const enabled = await context.env.getConfiguration<boolean>?.('vue.inlayHints.missingProps') ?? false;
+					const enabled =
+						(await context.env.getConfiguration<boolean>?.('vue.inlayHints.missingProps')) ?? false;
 					if (!enabled) {
 						return;
 					}
@@ -41,18 +44,18 @@ export function create(
 
 					const result: InlayHint[] = [];
 					const attrNameCasing = await getAttrNameCasing(context, info.script.id);
-					const components = await getComponentNames(info.root.fileName) ?? [];
+					const components = (await getComponentNames(info.root.fileName)) ?? [];
 					const componentProps = new Map<string, PropertyMeta[]>();
 
-					intrinsicElementNames ??= new Set(
-						await getElementNames(info.root.fileName) ?? [],
-					);
+					intrinsicElementNames ??= new Set((await getElementNames(info.root.fileName)) ?? []);
 
 					let token: html.TokenType;
-					let current: {
-						unburnedRequiredProps: PropertyMeta[];
-						labelOffset: number;
-					} | undefined;
+					let current:
+						| {
+								unburnedRequiredProps: PropertyMeta[];
+								labelOffset: number;
+						  }
+						| undefined;
 
 					while ((token = scanner.scan()) !== html.TokenType.EOS) {
 						if (token === html.TokenType.StartTag) {
@@ -60,7 +63,9 @@ export function create(
 							const tagOffset = scanner.getTokenOffset();
 							const checkTag = tagName.includes('.')
 								? tagName
-								: components.find(component => component === tagName || hyphenateTag(component) === tagName);
+								: components.find(
+										(component) => component === tagName || hyphenateTag(component) === tagName,
+									);
 
 							if (intrinsicElementNames.has(tagName) || !checkTag) {
 								continue;
@@ -78,8 +83,9 @@ export function create(
 								}
 								componentProps.set(
 									checkTag,
-									((await getComponentMeta(info.root.fileName, checkTag))?.props ?? [])
-										.filter(prop => prop.required),
+									((await getComponentMeta(info.root.fileName, checkTag))?.props ?? []).filter(
+										(prop) => prop.required,
+									),
 								);
 							}
 
@@ -87,15 +93,13 @@ export function create(
 								unburnedRequiredProps: [...componentProps.get(checkTag)!],
 								labelOffset: scanner.getTokenOffset() + scanner.getTokenLength(),
 							};
-						}
-						else if (token === html.TokenType.AttributeName) {
+						} else if (token === html.TokenType.AttributeName) {
 							if (current) {
 								let attrText = scanner.getTokenText();
 
 								if (attrText === 'v-bind') {
 									current.unburnedRequiredProps = [];
-								}
-								else {
+								} else {
 									// remove modifiers
 									if (attrText.includes('.')) {
 										attrText = attrText.split('.')[0]!;
@@ -103,31 +107,27 @@ export function create(
 									// normalize
 									if (attrText.startsWith('v-bind:')) {
 										attrText = attrText.slice('v-bind:'.length);
-									}
-									else if (attrText.startsWith(':')) {
+									} else if (attrText.startsWith(':')) {
 										attrText = attrText.slice(':'.length);
-									}
-									else if (attrText.startsWith('v-model:')) {
+									} else if (attrText.startsWith('v-model:')) {
 										attrText = attrText.slice('v-model:'.length);
-									}
-									else if (attrText === 'v-model') {
+									} else if (attrText === 'v-model') {
 										attrText = 'modelValue'; // TODO: support for experimentalModelPropName?
-									}
-									else if (attrText.startsWith('v-on:')) {
+									} else if (attrText.startsWith('v-on:')) {
 										attrText = 'on-' + hyphenateAttr(attrText.slice('v-on:'.length));
-									}
-									else if (attrText.startsWith('@')) {
+									} else if (attrText.startsWith('@')) {
 										attrText = 'on-' + hyphenateAttr(attrText.slice('@'.length));
 									}
 
-									current.unburnedRequiredProps = current.unburnedRequiredProps.filter(prop => {
-										return attrText !== prop.name
-											&& attrText !== hyphenateAttr(prop.name);
+									current.unburnedRequiredProps = current.unburnedRequiredProps.filter((prop) => {
+										return attrText !== prop.name && attrText !== hyphenateAttr(prop.name);
 									});
 								}
 							}
-						}
-						else if (token === html.TokenType.StartTagSelfClose || token === html.TokenType.StartTagClose) {
+						} else if (
+							token === html.TokenType.StartTagSelfClose ||
+							token === html.TokenType.StartTagClose
+						) {
 							if (current) {
 								for (const requiredProp of current.unburnedRequiredProps) {
 									result.push({
@@ -135,15 +135,19 @@ export function create(
 										paddingLeft: true,
 										position: document.positionAt(current.labelOffset),
 										kind: 2 satisfies typeof InlayHintKind.Parameter,
-										textEdits: [{
-											range: {
-												start: document.positionAt(current.labelOffset),
-												end: document.positionAt(current.labelOffset),
+										textEdits: [
+											{
+												range: {
+													start: document.positionAt(current.labelOffset),
+													end: document.positionAt(current.labelOffset),
+												},
+												newText: ` :${
+													attrNameCasing === AttrNameCasing.Kebab
+														? hyphenateAttr(requiredProp.name)
+														: requiredProp.name
+												}=`,
 											},
-											newText: ` :${
-												attrNameCasing === AttrNameCasing.Kebab ? hyphenateAttr(requiredProp.name) : requiredProp.name
-											}=`,
-										}],
+										],
 									});
 								}
 								current = undefined;
@@ -157,11 +161,13 @@ export function create(
 		},
 	};
 
-	function getScanner(context: LanguageServiceContext, document: TextDocument): html.Scanner | undefined {
+	function getScanner(
+		context: LanguageServiceContext,
+		document: TextDocument,
+	): html.Scanner | undefined {
 		if (document.languageId === 'html') {
 			return context.inject('html/languageService').createScanner(document.getText());
-		}
-		else {
+		} else {
 			const pugDocument = context.inject('pug/pugDocument', document);
 			if (pugDocument) {
 				return context.inject('pug/languageService').createScanner(pugDocument);

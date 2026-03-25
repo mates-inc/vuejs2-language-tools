@@ -6,7 +6,12 @@ import * as names from '../names';
 import { endOfLine, generateSfcBlockSection, identifierRegex, newLine } from '../utils';
 import { endBoundary, startBoundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
-import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
+import {
+	type CodeTransform,
+	generateCodeWithTransforms,
+	insert,
+	replace,
+} from '../utils/transform';
 import { generateComponent } from './component';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
@@ -43,11 +48,13 @@ export function* generateGeneric(
 		}
 		yield `>`;
 	}
-	yield `(${newLine}`
-		+ `	${names.props}: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
-		+ `	${names.ctx}?: ${ctx.localTypes.PrettifyLocal}<Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>>,${newLine}` // use __VLS_Prettify for less dts code
-		+ `	${names.exposed}?: NonNullable<Awaited<typeof ${names.setup}>>['expose'],${newLine}`
-		+ `	${names.setup} = (async () => {${newLine}`;
+	yield (
+		`(${newLine}` +
+			`	${names.props}: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}` +
+			`	${names.ctx}?: ${ctx.localTypes.PrettifyLocal}<Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>>,${newLine}` + // use __VLS_Prettify for less dts code
+			`	${names.exposed}?: NonNullable<Awaited<typeof ${names.setup}>>['expose'],${newLine}` +
+			`	${names.setup} = (async () => {${newLine}`
+	);
 
 	yield* body;
 
@@ -91,10 +98,10 @@ export function* generateGeneric(
 	yield vueCompilerOptions.target >= 3.4
 		? `import('${vueCompilerOptions.lib}').PublicProps`
 		: vueCompilerOptions.target >= 3
-		? `import('${vueCompilerOptions.lib}').VNodeProps`
-			+ ` & import('${vueCompilerOptions.lib}').AllowedComponentProps`
-			+ ` & import('${vueCompilerOptions.lib}').ComponentCustomProps`
-		: `globalThis.JSX.IntrinsicAttributes`;
+			? `import('${vueCompilerOptions.lib}').VNodeProps` +
+				` & import('${vueCompilerOptions.lib}').AllowedComponentProps` +
+				` & import('${vueCompilerOptions.lib}').ComponentCustomProps`
+			: `globalThis.JSX.IntrinsicAttributes`;
 	if (propTypes.length) {
 		yield ` & ${ctx.localTypes.PrettifyLocal}<${propTypes.join(` & `)}>`;
 	}
@@ -104,14 +111,14 @@ export function* generateGeneric(
 		? `import('${vueCompilerOptions.lib}').ShallowUnwrapRef<typeof ${names.exposed}>`
 		: `{}`;
 	if (
-		options.vueCompilerOptions.inferComponentDollarRefs
-		&& options.templateAndStyleTypes.has(names.TemplateRefs)
+		options.vueCompilerOptions.inferComponentDollarRefs &&
+		options.templateAndStyleTypes.has(names.TemplateRefs)
 	) {
 		yield ` & { $refs: ${names.TemplateRefs}; }`;
 	}
 	if (
-		options.vueCompilerOptions.inferComponentDollarEl
-		&& options.templateAndStyleTypes.has(names.RootEl)
+		options.vueCompilerOptions.inferComponentDollarEl &&
+		options.templateAndStyleTypes.has(names.RootEl)
 	) {
 		yield ` & { $el: ${names.RootEl}; }`;
 	}
@@ -138,50 +145,72 @@ export function* generateSetupFunction(
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;
 		const _callExp = scriptSetupRanges.withDefaults?.callExp ?? callExp;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, _callExp, typeArg, name, names.props, names.Props),
+			...generateDefineWithTypeTransforms(
+				scriptSetup,
+				statement,
+				_callExp,
+				typeArg,
+				name,
+				names.props,
+				names.Props,
+			),
 		);
 	}
 	if (scriptSetupRanges.defineEmits) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineEmits;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, callExp, typeArg, name, names.emit, names.Emit),
+			...generateDefineWithTypeTransforms(
+				scriptSetup,
+				statement,
+				callExp,
+				typeArg,
+				name,
+				names.emit,
+				names.Emit,
+			),
 		);
 	}
 	if (scriptSetupRanges.defineSlots) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineSlots;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, callExp, typeArg, name, names.slots, names.Slots),
+			...generateDefineWithTypeTransforms(
+				scriptSetup,
+				statement,
+				callExp,
+				typeArg,
+				name,
+				names.slots,
+				names.Slots,
+			),
 		);
 	}
 	if (scriptSetupRanges.defineExpose) {
 		const { callExp, arg, typeArg } = scriptSetupRanges.defineExpose;
 		if (typeArg) {
 			transforms.push(
-				insert(callExp.start, function*() {
+				insert(callExp.start, function* () {
 					yield `let ${names.exposed}!: `;
 					yield* generateSfcBlockSection(scriptSetup, typeArg.start, typeArg.end, codeFeatures.all);
 					yield endOfLine;
 				}),
-				replace(typeArg.start, typeArg.end, function*() {
+				replace(typeArg.start, typeArg.end, function* () {
 					yield `typeof ${names.exposed}`;
 				}),
 			);
-		}
-		else if (arg) {
+		} else if (arg) {
 			transforms.push(
-				insert(callExp.start, function*() {
+				insert(callExp.start, function* () {
 					yield `const ${names.exposed} = `;
 					yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.all);
 					yield endOfLine;
 				}),
-				replace(arg.start, arg.end, function*() {
+				replace(arg.start, arg.end, function* () {
 					yield `${names.exposed}`;
 				}),
 			);
-		}
-		else {
+		} else {
 			transforms.push(
-				insert(callExp.start, function*() {
+				insert(callExp.start, function* () {
 					yield `const ${names.exposed} = {}${endOfLine}`;
 				}),
 			);
@@ -190,10 +219,10 @@ export function* generateSetupFunction(
 	if (options.vueCompilerOptions.inferTemplateDollarAttrs) {
 		for (const { callExp } of scriptSetupRanges.useAttrs) {
 			transforms.push(
-				insert(callExp.start, function*() {
+				insert(callExp.start, function* () {
 					yield `(`;
 				}),
-				insert(callExp.end, function*() {
+				insert(callExp.end, function* () {
 					yield ` as typeof ${names.dollars}.$attrs)`;
 				}),
 			);
@@ -201,30 +230,36 @@ export function* generateSetupFunction(
 	}
 	for (const { callExp, exp, arg } of scriptSetupRanges.useCssModule) {
 		transforms.push(
-			insert(callExp.start, function*() {
+			insert(callExp.start, function* () {
 				yield `(`;
 			}),
 		);
-		const type = options.templateAndStyleTypes.has(names.StyleModules)
-			? names.StyleModules
-			: `{}`;
+		const type = options.templateAndStyleTypes.has(names.StyleModules) ? names.StyleModules : `{}`;
 		if (arg) {
 			transforms.push(
-				insert(callExp.end, function*() {
+				insert(callExp.end, function* () {
 					yield ` as Omit<${type}, '$style'>[`;
-					yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.withoutSemantic);
+					yield* generateSfcBlockSection(
+						scriptSetup,
+						arg.start,
+						arg.end,
+						codeFeatures.withoutSemantic,
+					);
 					yield `])`;
 				}),
-				replace(arg.start, arg.end, function*() {
+				replace(arg.start, arg.end, function* () {
 					yield `{} as any`;
 				}),
 			);
-		}
-		else {
+		} else {
 			transforms.push(
-				insert(callExp.end, function*() {
+				insert(callExp.end, function* () {
 					yield ` as ${type}[`;
-					const token = yield* startBoundary(scriptSetup.name, exp.start, codeFeatures.verification);
+					const token = yield* startBoundary(
+						scriptSetup.name,
+						exp.start,
+						codeFeatures.verification,
+					);
 					yield `'$style'`;
 					yield endBoundary(token, exp.end);
 					yield `])`;
@@ -235,10 +270,10 @@ export function* generateSetupFunction(
 	if (options.vueCompilerOptions.inferTemplateDollarSlots) {
 		for (const { callExp } of scriptSetupRanges.useSlots) {
 			transforms.push(
-				insert(callExp.start, function*() {
+				insert(callExp.start, function* () {
 					yield `(`;
 				}),
-				insert(callExp.end, function*() {
+				insert(callExp.end, function* () {
 					yield ` as typeof ${names.dollars}.$slots)`;
 				}),
 			);
@@ -246,18 +281,22 @@ export function* generateSetupFunction(
 	}
 	for (const { callExp, arg } of scriptSetupRanges.useTemplateRef) {
 		transforms.push(
-			insert(callExp.start, function*() {
+			insert(callExp.start, function* () {
 				yield `(`;
 			}),
-			insert(callExp.end, function*() {
+			insert(callExp.end, function* () {
 				yield ` as Readonly<import('${options.vueCompilerOptions.lib}').ShallowRef<`;
 				if (arg) {
 					yield names.TemplateRefs;
 					yield `[`;
-					yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.withoutSemantic);
+					yield* generateSfcBlockSection(
+						scriptSetup,
+						arg.start,
+						arg.end,
+						codeFeatures.withoutSemantic,
+					);
 					yield `]`;
-				}
-				else {
+				} else {
 					yield `unknown`;
 				}
 				yield ` | null>>)`;
@@ -265,7 +304,7 @@ export function* generateSetupFunction(
 		);
 		if (arg) {
 			transforms.push(
-				replace(arg.start, arg.end, function*() {
+				replace(arg.start, arg.end, function* () {
 					yield `{} as any`;
 				}),
 			);
@@ -290,8 +329,7 @@ export function* generateSetupFunction(
 			yield endOfLine;
 			yield* output;
 			yield `{} as ${ctx.localTypes.WithSlots}<typeof __VLS_base, ${names.Slots}>${endOfLine}`;
-		}
-		else {
+		} else {
 			yield* output;
 			yield* generateComponent(options, ctx, scriptSetup, scriptSetupRanges);
 			yield endOfLine;
@@ -322,48 +360,55 @@ function* generateDefineWithTypeTransforms(
 	typeName: string,
 ): Generator<CodeTransform> {
 	if (typeArg) {
-		yield insert(statement.start, function*() {
+		yield insert(statement.start, function* () {
 			yield `type ${typeName} = `;
 			yield* generateSfcBlockSection(scriptSetup, typeArg.start, typeArg.end, codeFeatures.all);
 			yield endOfLine;
 		});
-		yield replace(typeArg.start, typeArg.end, function*() {
+		yield replace(typeArg.start, typeArg.end, function* () {
 			yield typeName;
 		});
 	}
 	if (!name) {
 		if (statement.start === callExp.start && statement.end === callExp.end) {
-			yield insert(callExp.start, function*() {
+			yield insert(callExp.start, function* () {
 				yield `const ${defaultName} = `;
 			});
-		}
-		else if (typeArg) {
-			yield replace(statement.start, typeArg.start, function*() {
+		} else if (typeArg) {
+			yield replace(statement.start, typeArg.start, function* () {
 				yield `const ${defaultName} = `;
 				yield* generateSfcBlockSection(scriptSetup, callExp.start, typeArg.start, codeFeatures.all);
 			});
-			yield replace(typeArg.end, callExp.end, function*() {
+			yield replace(typeArg.end, callExp.end, function* () {
 				yield* generateSfcBlockSection(scriptSetup, typeArg.end, callExp.end, codeFeatures.all);
 				yield endOfLine;
-				yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
+				yield* generateSfcBlockSection(
+					scriptSetup,
+					statement.start,
+					callExp.start,
+					codeFeatures.all,
+				);
 				yield defaultName;
 			});
-		}
-		else {
-			yield replace(statement.start, callExp.end, function*() {
+		} else {
+			yield replace(statement.start, callExp.end, function* () {
 				yield `const ${defaultName} = `;
 				yield* generateSfcBlockSection(scriptSetup, callExp.start, callExp.end, codeFeatures.all);
 				yield endOfLine;
-				yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
+				yield* generateSfcBlockSection(
+					scriptSetup,
+					statement.start,
+					callExp.start,
+					codeFeatures.all,
+				);
 				yield defaultName;
 			});
 		}
-	}
-	else if (!identifierRegex.test(name)) {
-		yield replace(statement.start, callExp.start, function*() {
+	} else if (!identifierRegex.test(name)) {
+		yield replace(statement.start, callExp.start, function* () {
 			yield `const ${defaultName} = `;
 		});
-		yield insert(statement.end, function*() {
+		yield insert(statement.end, function* () {
 			yield endOfLine;
 			yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
 			yield defaultName;
@@ -406,8 +451,7 @@ function* generatePublicProps(
 
 function hasSlotsType(options: ScriptCodegenOptions): boolean {
 	return !!(
-		options.scriptSetupRanges?.defineSlots
-		|| options.templateAndStyleTypes.has(names.Slots)
+		options.scriptSetupRanges?.defineSlots || options.templateAndStyleTypes.has(names.Slots)
 	);
 }
 
@@ -432,16 +476,13 @@ function* generateModels(
 		if (defineModel.type) {
 			// Infer from defineModel<T>
 			modelType = getRangeText(scriptSetup, defineModel.type);
-		}
-		else if (defineModel.runtimeType && defineModel.localName) {
+		} else if (defineModel.runtimeType && defineModel.localName) {
 			// Infer from actual prop declaration code
 			modelType = `typeof ${getRangeText(scriptSetup, defineModel.localName)}['value']`;
-		}
-		else if (defineModel.defaultValue && propName) {
+		} else if (defineModel.defaultValue && propName) {
 			// Infer from defineModel({ default: T })
 			modelType = `typeof ${names.defaultModels}['${propName}']`;
-		}
-		else {
+		} else {
 			modelType = `any`;
 		}
 
@@ -495,8 +536,7 @@ function* generateModelProp(
 			defineModel.name.start,
 			codeFeatures.navigation,
 		);
-	}
-	else {
+	} else {
 		yield propName;
 	}
 
@@ -524,9 +564,6 @@ function* generateModelEmit(
 	yield `]${endOfLine}`;
 }
 
-function getRangeText(
-	scriptSetup: NonNullable<Sfc['scriptSetup']>,
-	range: TextRange,
-) {
+function getRangeText(scriptSetup: NonNullable<Sfc['scriptSetup']>, range: TextRange) {
 	return scriptSetup.content.slice(range.start, range.end);
 }

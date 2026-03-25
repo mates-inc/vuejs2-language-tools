@@ -3,10 +3,10 @@ name: Auto Fix
 on:
   push:
     branches:
-      - master
+      - legacy
   pull_request:
     branches:
-      - master
+      - legacy
 
 permissions:
   contents: write
@@ -17,18 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1
         with:
           node-version: 24
-          cache: pnpm
+          cache: true
 
-      - run: pnpm install
+      - run: vp install
 
-      - run: npm run lint:fix
+      - run: vp run lint:fix
 
-      - run: npm run format
+      - run: vp run fmt
 
       - name: Commit
         uses: EndBug/add-and-commit@v9

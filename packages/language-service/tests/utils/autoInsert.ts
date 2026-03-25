@@ -8,7 +8,7 @@ import {
 } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import * as ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { createVueLanguageServicePlugins } from '../..';
 
@@ -35,13 +35,20 @@ export function createAutoInserter(
 		},
 	};
 
-	async function autoInsert(textWithCursor: string, insertedText: string, languageId: string, cursor = '|') {
+	async function autoInsert(
+		textWithCursor: string,
+		insertedText: string,
+		languageId: string,
+		cursor = '|',
+	) {
 		const cursorIndex = textWithCursor.indexOf(cursor);
 		if (cursorIndex === -1) {
 			throw new Error('Cursor marker not found in input text.');
 		}
-		const content = textWithCursor.slice(0, cursorIndex) + insertedText
-			+ textWithCursor.slice(cursorIndex + cursor.length);
+		const content =
+			textWithCursor.slice(0, cursorIndex) +
+			insertedText +
+			textWithCursor.slice(cursorIndex + cursor.length);
 		const snapshot = ts.ScriptSnapshot.fromString(content);
 		language.scripts.set(fakeUri, snapshot, languageId);
 		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
@@ -60,12 +67,7 @@ export function createAutoInserter(
 // util
 
 const vueCompilerOptions = getDefaultCompilerOptions();
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
-	ts,
-	{},
-	vueCompilerOptions,
-	() => '',
-);
+const vueLanguagePlugin = createVueLanguagePlugin<URI>(ts, {}, vueCompilerOptions, () => '');
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
 const autoInserter = createAutoInserter([vueLanguagePlugin], vueServicePLugins);
 

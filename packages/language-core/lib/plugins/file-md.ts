@@ -20,7 +20,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 		version: 2.2,
 
 		getLanguageId(fileName) {
-			if (vueCompilerOptions.vitePressExtensions.some(ext => fileName.endsWith(ext))) {
+			if (vueCompilerOptions.vitePressExtensions.some((ext) => fileName.endsWith(ext))) {
 				return 'markdown';
 			}
 		},
@@ -36,17 +36,23 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 
 			content = content
 				// frontmatter
-				.replace(frontmatterReg, match => ' '.repeat(match.length))
+				.replace(frontmatterReg, (match) => ' '.repeat(match.length))
 				// code block
-				.replace(codeblockReg, (match, quotes) => quotes + ' '.repeat(match.length - quotes.length * 2) + quotes)
+				.replace(
+					codeblockReg,
+					(match, quotes) => quotes + ' '.repeat(match.length - quotes.length * 2) + quotes,
+				)
 				// inline code block
-				.replace(inlineCodeblockReg, match => `\`${' '.repeat(match.length - 2)}\``)
+				.replace(inlineCodeblockReg, (match) => `\`${' '.repeat(match.length - 2)}\``)
 				// latex block
-				.replace(latexBlockReg, (match, quotes) => quotes + ' '.repeat(match.length - quotes.length * 2) + quotes)
+				.replace(
+					latexBlockReg,
+					(match, quotes) => quotes + ' '.repeat(match.length - quotes.length * 2) + quotes,
+				)
 				// # \<script setup>
-				.replace(scriptSetupReg, match => ' '.repeat(match.length))
+				.replace(scriptSetupReg, (match) => ' '.repeat(match.length))
 				// <<< https://vitepress.dev/guide/markdown#import-code-snippets
-				.replace(codeSnippetImportReg, match => ' '.repeat(match.length));
+				.replace(codeSnippetImportReg, (match) => ' '.repeat(match.length));
 
 			const codes: Segment[] = [];
 
@@ -54,15 +60,17 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 				const matchText = match[0];
 				codes.push([matchText, undefined, match.index]);
 				codes.push('\n\n');
-				content = content.slice(0, match.index) + ' '.repeat(matchText.length)
-					+ content.slice(match.index + matchText.length);
+				content =
+					content.slice(0, match.index) +
+					' '.repeat(matchText.length) +
+					content.slice(match.index + matchText.length);
 			}
 
 			content = content
 				// angle bracket: <http://foo.com>
-				.replace(angleBracketReg, match => ' '.repeat(match.length))
+				.replace(angleBracketReg, (match) => ' '.repeat(match.length))
 				// [foo](http://foo.com)
-				.replace(linkReg, match => ' '.repeat(match.length));
+				.replace(linkReg, (match) => ' '.repeat(match.length));
 
 			codes.push('<template>\n');
 			codes.push([content, undefined, 0]);
@@ -72,15 +80,13 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			const mapper = new SourceMap(mappings);
 			const sfc = parse(toString(codes));
 
-			for (
-				const block of [
-					sfc.descriptor.template,
-					sfc.descriptor.script,
-					sfc.descriptor.scriptSetup,
-					...sfc.descriptor.styles,
-					...sfc.descriptor.customBlocks,
-				]
-			) {
+			for (const block of [
+				sfc.descriptor.template,
+				sfc.descriptor.script,
+				sfc.descriptor.scriptSetup,
+				...sfc.descriptor.styles,
+				...sfc.descriptor.customBlocks,
+			]) {
 				if (block) {
 					transformRange(block);
 				}

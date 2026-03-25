@@ -2,7 +2,7 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@vue/language-server"><img src="https://img.shields.io/npm/v/@vue/language-server.svg?labelColor=18181B&color=1584FC" alt="NPM version"></a>
-  <a href="https://github.com/vuejs/language-tools/blob/master/LICENSE"><img src="https://img.shields.io/github/license/vuejs/language-tools.svg?labelColor=18181B&color=1584FC" alt="License"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/vuejs/language-tools.svg?labelColor=18181B&color=1584FC" alt="License"></a>
 </p>
 
 A Vue language server based on the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). This package provides an executable language server that can be integrated with any LSP-compatible editor.
@@ -36,7 +36,7 @@ The `--tsdk` parameter is used to specify the path to the TypeScript SDK. This i
 
 ### VSCode
 
-Simply install the [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) extension, which already includes this language server.
+This fork does not publish a VS Code extension to the Marketplace. Build the local VSIX from this repository and install it with `code --install-extension ./dist/vue2-language-tools.vsix --force`.
 
 ### Neovim
 
@@ -81,4 +81,4 @@ This language server communicates with `@vue/typescript-plugin` through custom `
 
 ## License
 
-[MIT](https://github.com/vuejs/language-tools/blob/master/LICENSE) License
+[MIT](../../LICENSE) License

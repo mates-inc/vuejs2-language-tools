@@ -1,13 +1,12 @@
 import type { VueCompilerOptions } from '../types';
+import { getSlotsPropertyName } from '../utils/shared';
 import { endOfLine } from './utils';
 
 export function getLocalTypesGenerator(vueCompilerOptions: VueCompilerOptions) {
 	const used = new Set<string>();
 
-	const WithDefaults = defineHelper(
-		`__VLS_WithDefaults`,
-		() =>
-			`
+	const WithDefaults = defineHelper(`__VLS_WithDefaults`, () =>
+		`
 type __VLS_WithDefaults<P, D> = {
 	[K in keyof Pick<P, keyof P>]: K extends keyof D
 		? ${PrettifyLocal.name}<P[K] & { default: D[K] }>
@@ -20,21 +19,17 @@ type __VLS_WithDefaults<P, D> = {
 		() =>
 			`type __VLS_PrettifyLocal<T> = (T extends any ? { [K in keyof T]: T[K]; } : { [K in keyof T as K]: T[K]; }) & {}${endOfLine}`,
 	);
-	const WithSlots = defineHelper(
-		`__VLS_WithSlots`,
-		() =>
-			`
+	const WithSlots = defineHelper(`__VLS_WithSlots`, () =>
+		`
 type __VLS_WithSlots<T, S> = T & {
 	new(): {
-		$slots: S;
+		${getSlotsPropertyName(vueCompilerOptions.target)}: S;
 	}
 };
 `.trimStart(),
 	);
-	const PropsChildren = defineHelper(
-		`__VLS_PropsChildren`,
-		() =>
-			`
+	const PropsChildren = defineHelper(`__VLS_PropsChildren`, () =>
+		`
 type __VLS_PropsChildren<S> = {
 	[K in keyof (
 		boolean extends (
@@ -50,10 +45,8 @@ type __VLS_PropsChildren<S> = {
 };
 `.trimStart(),
 	);
-	const TypePropsToOption = defineHelper(
-		`__VLS_TypePropsToOption`,
-		() =>
-			`
+	const TypePropsToOption = defineHelper(`__VLS_TypePropsToOption`, () =>
+		`
 type __VLS_TypePropsToOption<T> = {
 	[K in keyof T]-?: {} extends Pick<T, K>
 		? { type: import('${vueCompilerOptions.lib}').PropType<Required<T>[K]> }

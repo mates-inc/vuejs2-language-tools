@@ -35,12 +35,7 @@ export function* generateStyleImports(style: Sfc['styles'][number]): Generator<C
 	}
 	for (const { text, offset } of style.imports) {
 		yield `${newLine} & typeof import('`;
-		yield [
-			text,
-			style.name,
-			offset,
-			features,
-		];
+		yield [text, style.name, offset, features];
 		yield `').default`;
 	}
 }

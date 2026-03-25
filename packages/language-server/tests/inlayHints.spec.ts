@@ -1,5 +1,5 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.js';
 
@@ -253,9 +253,13 @@ async function requestInlayHintsResult(fileName: string, languageId: string, con
 	expect(inlayHints!.length).greaterThan(0);
 
 	let text = document.getText();
-	for (const hint of inlayHints!.sort((a, b) => document.offsetAt(b.position) - document.offsetAt(a.position))) {
+	for (const hint of inlayHints!.sort(
+		(a, b) => document.offsetAt(b.position) - document.offsetAt(a.position),
+	)) {
 		const offset = document.offsetAt(hint.position);
-		const label = Array.isArray(hint.label) ? hint.label.map(part => part.value).join('') : hint.label;
+		const label = Array.isArray(hint.label)
+			? hint.label.map((part) => part.value).join('')
+			: hint.label;
 		text = text.slice(0, offset) + '/* ' + label + ' */' + text.slice(offset);
 	}
 
@@ -266,7 +270,7 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
+	if (openedDocuments.every((d) => d.uri !== document.uri)) {
 		openedDocuments.push(document);
 	}
 	return document;

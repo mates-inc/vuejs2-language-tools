@@ -1,6 +1,6 @@
 {
 	"name": "vue-component-meta",
-	"version": "3.2.6",
+	"version": "1.0.0-alpha",
 	"license": "MIT",
 	"files": [
 		"**/*.js",

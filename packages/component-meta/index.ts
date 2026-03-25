@@ -23,12 +23,11 @@ export function createCheckerByJson(
 				{},
 				undefined,
 				undefined,
-				core.getAllExtensions(commandLine.vueOptions)
-					.map(extension => ({
-						extension: extension.slice(1),
-						isMixedContent: true,
-						scriptKind: ts.ScriptKind.Deferred,
-					})),
+				core.getAllExtensions(commandLine.vueOptions).map((extension) => ({
+					extension: extension.slice(1),
+					isMixedContent: true,
+					scriptKind: ts.ScriptKind.Deferred,
+				})),
 			);
 			return [commandLine, fileNames];
 		},
@@ -37,10 +36,7 @@ export function createCheckerByJson(
 	);
 }
 
-export function createChecker(
-	tsconfig: string,
-	checkerOptions: MetaCheckerOptions = {},
-) {
+export function createChecker(tsconfig: string, checkerOptions: MetaCheckerOptions = {}) {
 	tsconfig = tsconfig.replace(/\\/g, '/');
 	return createCheckerBase(
 		ts,
@@ -53,12 +49,11 @@ export function createChecker(
 				{},
 				tsconfig,
 				undefined,
-				core.getAllExtensions(commandLine.vueOptions)
-					.map(extension => ({
-						extension: extension.slice(1),
-						isMixedContent: true,
-						scriptKind: ts.ScriptKind.Deferred,
-					})),
+				core.getAllExtensions(commandLine.vueOptions).map((extension) => ({
+					extension: extension.slice(1),
+					isMixedContent: true,
+					scriptKind: ts.ScriptKind.Deferred,
+				})),
 			);
 			return [commandLine, fileNames];
 		},

@@ -9,15 +9,13 @@ export function getComponentType(
 	sourceFile: ts.SourceFile,
 	{ fileName, sfc }: VueVirtualCode,
 	tag: string,
-): {
-	node: ts.Node;
-	type: ts.Type;
-} | undefined {
-	const testNames = new Set([
-		tag,
-		camelize(tag),
-		capitalize(camelize(tag)),
-	]);
+):
+	| {
+			node: ts.Node;
+			type: ts.Type;
+	  }
+	| undefined {
+	const testNames = new Set([tag, camelize(tag), capitalize(camelize(tag))]);
 	const codegen = tsCodegen.get(sfc);
 
 	for (const importedName of codegen?.getImportedComponents() ?? []) {
@@ -35,9 +33,10 @@ export function getComponentType(
 	const components = getVariableType(ts, checker, sourceFile, names.components);
 	if (components) {
 		const nameParts = tag.split('.') as [string, ...string[]];
-		let componentSymbol = components.type.getProperty(nameParts[0])
-			?? components.type.getProperty(camelize(nameParts[0]))
-			?? components.type.getProperty(capitalize(camelize(nameParts[0])));
+		let componentSymbol =
+			components.type.getProperty(nameParts[0]) ??
+			components.type.getProperty(camelize(nameParts[0])) ??
+			components.type.getProperty(capitalize(camelize(nameParts[0])));
 		if (componentSymbol) {
 			let componentType = checker.getTypeOfSymbolAtLocation(componentSymbol, components.node);
 			for (let i = 1; i < nameParts.length; i++) {
@@ -52,8 +51,7 @@ export function getComponentType(
 					type: componentType,
 				};
 			}
-		}
-		else {
+		} else {
 			const name = getSelfComponentName(fileName);
 			if (name === capitalize(camelize(tag))) {
 				return getVariableType(ts, checker, sourceFile, names._export);
@@ -99,11 +97,9 @@ function searchVariableDeclarationNode(
 	function walk(node: ts.Node) {
 		if (result) {
 			return;
-		}
-		else if (ts.isVariableDeclaration(node) && node.name.getText() === name) {
+		} else if (ts.isVariableDeclaration(node) && node.name.getText() === name) {
 			result = node;
-		}
-		else {
+		} else {
 			node.forEachChild(walk);
 		}
 	}
@@ -121,14 +117,9 @@ function searchDefaultImportIdentifier(
 	function walk(node: ts.Node) {
 		if (result) {
 			return;
-		}
-		else if (
-			ts.isImportDeclaration(node)
-			&& node.importClause?.name?.text === name
-		) {
+		} else if (ts.isImportDeclaration(node) && node.importClause?.name?.text === name) {
 			result = node.importClause.name;
-		}
-		else {
+		} else {
 			node.forEachChild(walk);
 		}
 	}

@@ -77,7 +77,9 @@ export function create(
 			},
 		};
 	};
-	const getDocumentContext: (context: LanguageServiceContext) => html.DocumentContext = context => ({
+	const getDocumentContext: (context: LanguageServiceContext) => html.DocumentContext = (
+		context,
+	) => ({
 		resolveReference(ref, base) {
 			let baseUri = URI.parse(base);
 			const decoded = context.decodeEmbeddedDocumentUri(baseUri);
@@ -85,10 +87,10 @@ export function create(
 				baseUri = decoded[0];
 			}
 			if (
-				modulePathCache
-				&& baseUri.scheme === 'file'
-				&& !ref.startsWith('./')
-				&& !ref.startsWith('../')
+				modulePathCache &&
+				baseUri.scheme === 'file' &&
+				!ref.startsWith('./') &&
+				!ref.startsWith('../')
 			) {
 				const map = modulePathCache;
 				if (!map.has(ref)) {
@@ -96,7 +98,7 @@ export function create(
 					const promise = tsserver.resolveModuleName(fileName, ref);
 					map.set(ref, promise);
 					if (promise instanceof Promise) {
-						promise.then(res => map.set(ref, res));
+						promise.then((res) => map.set(ref, res));
 					}
 				}
 				const cached = modulePathCache.get(ref);
@@ -110,24 +112,25 @@ export function create(
 			return resolveReference(ref, baseUri, context.env.workspaceFolders);
 		},
 	});
-	const baseService = languageId === 'jade'
-		? createPugService({
-			useDefaultDataProvider: false,
-			getDocumentContext,
-			getCustomData() {
-				return htmlData;
-			},
-			onDidChangeCustomData,
-		})
-		: createHtmlService({
-			documentSelector: ['html', 'markdown'],
-			useDefaultDataProvider: false,
-			getDocumentContext,
-			getCustomData() {
-				return htmlData;
-			},
-			onDidChangeCustomData,
-		});
+	const baseService =
+		languageId === 'jade'
+			? createPugService({
+					useDefaultDataProvider: false,
+					getDocumentContext,
+					getCustomData() {
+						return htmlData;
+					},
+					onDidChangeCustomData,
+				})
+			: createHtmlService({
+					documentSelector: ['html', 'markdown'],
+					useDefaultDataProvider: false,
+					getDocumentContext,
+					getCustomData() {
+						return htmlData;
+					},
+					onDidChangeCustomData,
+				});
 
 	return {
 		name: `vue-template (${languageId})`,
@@ -135,7 +138,7 @@ export function create(
 			...baseService.capabilities,
 			completionProvider: {
 				triggerCharacters: [
-					...baseService.capabilities.completionProvider?.triggerCharacters ?? [],
+					...(baseService.capabilities.completionProvider?.triggerCharacters ?? []),
 					'@', // vue event shorthand
 				],
 			},
@@ -145,19 +148,21 @@ export function create(
 			const baseServiceInstance = baseService.create(context);
 
 			if (baseServiceInstance.provide['html/languageService']) {
-				const htmlService: html.LanguageService = baseServiceInstance.provide['html/languageService']();
+				const htmlService: html.LanguageService =
+					baseServiceInstance.provide['html/languageService']();
 				const parseHTMLDocument = htmlService.parseHTMLDocument.bind(htmlService);
 
-				htmlService.parseHTMLDocument = document => {
+				htmlService.parseHTMLDocument = (document) => {
 					const info = resolveEmbeddedCode(context, document.uri);
 					if (info?.code.id === 'template') {
 						const templateAst = info.root.sfc.template?.ast;
 						if (templateAst) {
 							let text = document.getText();
 							for (const node of forEachInterpolationNode(templateAst)) {
-								text = text.substring(0, node.loc.start.offset)
-									+ ' '.repeat(node.loc.end.offset - node.loc.start.offset)
-									+ text.substring(node.loc.end.offset);
+								text =
+									text.substring(0, node.loc.start.offset) +
+									' '.repeat(node.loc.end.offset - node.loc.start.offset) +
+									text.substring(node.loc.end.offset);
 							}
 							return parseHTMLDocument({
 								...document,
@@ -198,10 +203,9 @@ export function create(
 							'?xml',
 							'basefont',
 							'isindex',
-						].filter(tag =>
-							tag
-							&& !componentNames.has(tag)
-							&& !componentNames.has(capitalize(camelize(tag)))
+						].filter(
+							(tag) =>
+								tag && !componentNames.has(tag) && !componentNames.has(capitalize(camelize(tag))),
 						);
 					}
 					return format(document, range, options, voidElements);
@@ -212,9 +216,13 @@ export function create(
 			modelData ??= loadModelModifiersData(context.env.locale ?? 'en');
 
 			// https://vuejs.org/api/built-in-directives.html#v-on
-			const vOnModifiers = extractDirectiveModifiers(builtInData.globalAttributes?.find(x => x.name === 'v-on'));
+			const vOnModifiers = extractDirectiveModifiers(
+				builtInData.globalAttributes?.find((x) => x.name === 'v-on'),
+			);
 			// https://vuejs.org/api/built-in-directives.html#v-bind
-			const vBindModifiers = extractDirectiveModifiers(builtInData.globalAttributes?.find(x => x.name === 'v-bind'));
+			const vBindModifiers = extractDirectiveModifiers(
+				builtInData.globalAttributes?.find((x) => x.name === 'v-bind'),
+			);
 			const vModelModifiers = extractModelModifiers(modelData.globalAttributes);
 			const transformedItems = new WeakSet<html.CompletionItem>();
 			const defaultHtmlTags = new Map<string, html.ITagData>();
@@ -246,22 +254,14 @@ export function create(
 
 					const {
 						result: htmlCompletion,
-						info: {
-							tagNameCasing,
-							components,
-						},
-					} = await runWithVueDataProvider(
-						info.script.id,
-						info.root,
-						hint,
-						'completion',
-						() =>
-							baseServiceInstance.provideCompletionItems!(
-								document,
-								position,
-								completionContext,
-								token,
-							),
+						info: { tagNameCasing, components },
+					} = await runWithVueDataProvider(info.script.id, info.root, hint, 'completion', () =>
+						baseServiceInstance.provideCompletionItems!(
+							document,
+							position,
+							completionContext,
+							token,
+						),
 					);
 					const componentSet = new Set(components);
 
@@ -272,7 +272,7 @@ export function create(
 						htmlCompletion.isIncomplete = true;
 					}
 
-					if (htmlCompletion.items[0]?.kind === 12 satisfies typeof CompletionItemKind.Value) {
+					if (htmlCompletion.items[0]?.kind === (12 satisfies typeof CompletionItemKind.Value)) {
 						addDirectiveModifiers(htmlCompletion, htmlCompletion.items[0], document);
 					}
 
@@ -285,8 +285,8 @@ export function create(
 						htmlCompletion: CompletionList,
 						info: NonNullable<ReturnType<typeof resolveEmbeddedCode>>,
 					) {
-						const autoImportPlaceholderIndex = htmlCompletion.items.findIndex(item =>
-							item.label === AUTO_IMPORT_PLACEHOLDER
+						const autoImportPlaceholderIndex = htmlCompletion.items.findIndex(
+							(item) => item.label === AUTO_IMPORT_PLACEHOLDER,
 						);
 						if (autoImportPlaceholderIndex === -1) {
 							return;
@@ -302,19 +302,23 @@ export function create(
 							if (!autoImport) {
 								continue;
 							}
-							const tsCompletion = convertCompletionInfo(ts, autoImport, document, position, entry => entry.data);
+							const tsCompletion = convertCompletionInfo(
+								ts,
+								autoImport,
+								document,
+								position,
+								(entry) => entry.data,
+							);
 							const placeholder = htmlCompletion.items[autoImportPlaceholderIndex]!;
 							for (const tsItem of tsCompletion.items) {
 								if (placeholder.textEdit) {
 									const newText = tsItem.textEdit?.newText ?? tsItem.label;
 									tsItem.textEdit = {
 										...placeholder.textEdit,
-										newText: tagNameCasing === TagNameCasing.Kebab
-											? hyphenateTag(newText)
-											: newText,
+										newText:
+											tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(newText) : newText,
 									};
-								}
-								else {
+								} else {
 									tsItem.textEdit = undefined;
 								}
 							}
@@ -333,30 +337,32 @@ export function create(
 							switch (item.kind) {
 								case 10 satisfies typeof CompletionItemKind.Property:
 									if (
-										componentSet.has(item.label)
-										|| componentSet.has(capitalize(camelize(item.label)))
+										componentSet.has(item.label) ||
+										componentSet.has(capitalize(camelize(item.label)))
 									) {
 										item.kind = 6 satisfies typeof CompletionItemKind.Variable;
 									}
 									break;
 								case 12 satisfies typeof CompletionItemKind.Value:
 									if (
-										typeof item.documentation === 'object' && item.documentation.value.includes('*@deprecated*')
+										typeof item.documentation === 'object' &&
+										item.documentation.value.includes('*@deprecated*')
 									) {
 										item.tags = [1 satisfies typeof CompletionItemTag.Deprecated];
 									}
 
-									if (item.label.startsWith(DIRECTIVE_V_ON) || item.label.startsWith(V_ON_SHORTHAND)) {
+									if (
+										item.label.startsWith(DIRECTIVE_V_ON) ||
+										item.label.startsWith(V_ON_SHORTHAND)
+									) {
 										item.kind = 23 satisfies typeof CompletionItemKind.Event;
-									}
-									else if (
-										item.label.startsWith(DIRECTIVE_V_BIND)
-										|| item.label.startsWith(V_BIND_SHORTHAND)
-										|| item.label.startsWith(DIRECTIVE_V_MODEL)
+									} else if (
+										item.label.startsWith(DIRECTIVE_V_BIND) ||
+										item.label.startsWith(V_BIND_SHORTHAND) ||
+										item.label.startsWith(DIRECTIVE_V_MODEL)
 									) {
 										item.kind = 5 satisfies typeof CompletionItemKind.Field;
-									}
-									else if (item.label.startsWith('v-')) {
+									} else if (item.label.startsWith('v-')) {
 										item.kind = 14 satisfies typeof CompletionItemKind.Keyword;
 									}
 
@@ -390,15 +396,16 @@ export function create(
 								sourceScript.languageId,
 								sourceScript.snapshot,
 							);
-							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
+							const embeddedDocument = context.documents.get(
+								embeddedUri,
+								virtualCode.languageId,
+								virtualCode.snapshot,
+							);
 							const map = context.language.maps.get(virtualCode, sourceScript);
 							item = transformCompletionItem(
 								item,
-								embeddedRange =>
-									getSourceRange(
-										[sourceDocument, embeddedDocument, map],
-										embeddedRange,
-									),
+								(embeddedRange) =>
+									getSourceRange([sourceDocument, embeddedDocument, map], embeddedRange),
 								embeddedDocument,
 								context,
 							);
@@ -407,7 +414,7 @@ export function create(
 								item,
 								details,
 								sourceDocument,
-								fileName => URI.file(fileName),
+								(fileName) => URI.file(fileName),
 								() => undefined,
 							);
 							transformedItems.add(item);
@@ -430,9 +437,7 @@ export function create(
 					if (info?.code.id !== 'template') {
 						return;
 					}
-					let {
-						result: htmlHover,
-					} = await runWithVueDataProvider(
+					let { result: htmlHover } = await runWithVueDataProvider(
 						info.script.id,
 						info.root,
 						undefined,
@@ -442,7 +447,11 @@ export function create(
 					const templateAst = info.root.sfc.template?.ast;
 					const enabledRichMessage = await context.env.getConfiguration?.('vue.hover.rich');
 
-					if (!templateAst || !enabledRichMessage || (htmlHover && hasContents(htmlHover.contents))) {
+					if (
+						!templateAst ||
+						!enabledRichMessage ||
+						(htmlHover && hasContents(htmlHover.contents))
+					) {
 						return htmlHover;
 					}
 
@@ -453,14 +462,14 @@ export function create(
 
 						if (offset >= tagStart && offset <= tagEnd) {
 							const meta = await tsserver.getComponentMeta(info.root.fileName, element.tag);
-							const props = meta?.props.filter(p => !p.global);
+							const props = meta?.props.filter((p) => !p.global);
 							const modelProps = new Set<PropertyMeta>();
 							let tableContents: string[] = [];
 
 							for (const event of meta?.events ?? []) {
 								if (event.name.startsWith(UPDATE_EVENT_PREFIX)) {
 									const modelName = event.name.slice(UPDATE_EVENT_PREFIX.length);
-									const modelProp = props?.find(p => p.name === modelName);
+									const modelProp = props?.find((p) => p.name === modelName);
 									if (modelProp) {
 										modelProps.add(modelProp);
 									}
@@ -469,7 +478,7 @@ export function create(
 							for (const prop of props ?? []) {
 								if (prop.name.startsWith(UPDATE_PROP_PREFIX)) {
 									const modelName = prop.name.slice(UPDATE_PROP_PREFIX.length);
-									const modelProp = props?.find(p => p.name === modelName);
+									const modelProp = props?.find((p) => p.name === modelName);
 									if (modelProp) {
 										modelProps.add(modelProp);
 									}
@@ -477,8 +486,7 @@ export function create(
 							}
 
 							if (props?.length) {
-								let table =
-									`<tr><th align="left">Prop</th><th align="left">Description</th><th align="left">Default</th></tr>\n`;
+								let table = `<tr><th align="left">Prop</th><th align="left">Description</th><th align="left">Default</th></tr>\n`;
 								for (const p of props) {
 									table += `<tr>
 											<td>${printName(p, modelProps.has(p))}</td>
@@ -543,9 +551,12 @@ export function create(
 
 					return htmlHover;
 
-					function printName(meta: { name: string; tags: { name: string }[]; required?: boolean }, model?: boolean) {
+					function printName(
+						meta: { name: string; tags: { name: string }[]; required?: boolean },
+						model?: boolean,
+					) {
 						let name = meta.name;
-						if (meta.tags.some(tag => tag.name === 'deprecated')) {
+						if (meta.tags.some((tag) => tag.name === 'deprecated')) {
 							name = `<del>${name}</del>`;
 						}
 						if (meta.required) {
@@ -567,7 +578,9 @@ export function create(
 						return desc;
 					}
 
-					function hasContents(contents: html.MarkupContent | html.MarkedString | html.MarkedString[]) {
+					function hasContents(
+						contents: html.MarkupContent | html.MarkedString | html.MarkedString[],
+					) {
 						if (typeof contents === 'string') {
 							return !!contents;
 						}
@@ -585,12 +598,10 @@ export function create(
 							const result = await baseServiceInstance.provideDocumentLinks?.(document, token);
 							modulePathCache = undefined;
 							return result;
-						}
-						catch (e) {
+						} catch (e) {
 							if (e instanceof Promise) {
 								await e;
-							}
-							else {
+							} else {
 								throw e;
 							}
 						}
@@ -606,9 +617,7 @@ export function create(
 						return;
 					}
 
-					updateExtraCustomData([
-						html.getDefaultHTMLDataProvider(),
-					]);
+					updateExtraCustomData([html.getDefaultHTMLDataProvider()]);
 
 					return baseServiceInstance.provideDocumentSymbols?.(document, token);
 				},
@@ -677,17 +686,15 @@ export function create(
 								names.add(tag);
 							}
 							if (codegen) {
-								for (
-									const name of [
-										...codegen.getImportedComponents(),
-										...codegen.getSetupExposed(),
-									]
-								) {
+								for (const name of [
+									...codegen.getImportedComponents(),
+									...codegen.getSetupExposed(),
+								]) {
 									names.add(tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(name) : name);
 								}
 							}
 
-							const added = new Set<string>(tags.map(t => t.name));
+							const added = new Set<string>(tags.map((t) => t.name));
 							for (const name of names) {
 								if (!added.has(name)) {
 									const defaultTag = defaultHtmlTags.get(name);
@@ -701,7 +708,7 @@ export function create(
 
 							return tags;
 						},
-						provideAttributes: tag => {
+						provideAttributes: (tag) => {
 							const directives = getDirectives();
 							const { attrs, meta } = getTagData(tag);
 							const attributes: html.IAttributeData[] = [];
@@ -715,14 +722,11 @@ export function create(
 							if (!hint) {
 								addVBindShorthands = true;
 								addVOnShorthands = true;
-							}
-							else if (hint === ':') {
+							} else if (hint === ':') {
 								addVBindShorthands = true;
-							}
-							else if (hint === '@') {
+							} else if (hint === '@') {
 								addVOnShorthands = true;
-							}
-							else {
+							} else {
 								addPlainAttrs = true;
 								addVBinds = true;
 								addVOns = true;
@@ -749,12 +753,10 @@ export function create(
 								}
 							}
 
-							for (
-								const [propName, propMeta] of [
-									...meta?.props.map(prop => [prop.name, prop] as const) ?? [],
-									...attrs.map(attr => [attr.name, undefined]),
-								] as [string, PropertyMeta | undefined][]
-							) {
+							for (const [propName, propMeta] of [
+								...(meta?.props.map((prop) => [prop.name, prop] as const) ?? []),
+								...attrs.map((attr) => [attr.name, undefined]),
+							] as [string, PropertyMeta | undefined][]) {
 								if (propName.match(EVENT_PROP_REGEX)) {
 									let labelName = propName.slice(2);
 									labelName = labelName.charAt(0).toLowerCase() + labelName.slice(1);
@@ -774,14 +776,18 @@ export function create(
 											description: propMeta && createDescription(propMeta),
 										});
 									}
-								}
-								else {
-									const labelName = attrNameCasing === AttrNameCasing.Camel ? propName : hyphenateAttr(propName);
-									const propMeta2 = meta?.props.find(prop => {
-										const name = attrNameCasing === AttrNameCasing.Camel ? prop.name : hyphenateAttr(prop.name);
+								} else {
+									const labelName =
+										attrNameCasing === AttrNameCasing.Camel ? propName : hyphenateAttr(propName);
+									const propMeta2 = meta?.props.find((prop) => {
+										const name =
+											attrNameCasing === AttrNameCasing.Camel
+												? prop.name
+												: hyphenateAttr(prop.name);
 										return name === labelName;
 									});
-									const isBoolean = propMeta2?.type === 'boolean' || propMeta2?.type.startsWith('boolean ');
+									const isBoolean =
+										propMeta2?.type === 'boolean' || propMeta2?.type.startsWith('boolean ');
 
 									if (addPlainAttrs) {
 										attributes.push({
@@ -806,7 +812,8 @@ export function create(
 								}
 							}
 							for (const event of meta?.events ?? []) {
-								const eventName = attrNameCasing === AttrNameCasing.Camel ? event.name : hyphenateAttr(event.name);
+								const eventName =
+									attrNameCasing === AttrNameCasing.Camel ? event.name : hyphenateAttr(event.name);
 
 								if (addVOnShorthands) {
 									attributes.push({
@@ -828,16 +835,15 @@ export function create(
 								});
 							}
 
-							for (
-								const [propName, propMeta] of [
-									...meta?.props.map(prop => [prop.name, prop] as const) ?? [],
-									...attrs.map(attr => [attr.name, undefined]),
-								] as [string, PropertyMeta | undefined][]
-							) {
+							for (const [propName, propMeta] of [
+								...(meta?.props.map((prop) => [prop.name, prop] as const) ?? []),
+								...attrs.map((attr) => [attr.name, undefined]),
+							] as [string, PropertyMeta | undefined][]) {
 								if (propName.startsWith(UPDATE_PROP_PREFIX)) {
 									const model = propName.slice(UPDATE_PROP_PREFIX.length);
-									const label = DIRECTIVE_V_MODEL
-										+ (attrNameCasing === AttrNameCasing.Camel ? model : hyphenateAttr(model));
+									const label =
+										DIRECTIVE_V_MODEL +
+										(attrNameCasing === AttrNameCasing.Camel ? model : hyphenateAttr(model));
 									attributes.push({
 										name: label,
 										description: propMeta && createDescription(propMeta),
@@ -847,8 +853,9 @@ export function create(
 							for (const event of meta?.events ?? []) {
 								if (event.name.startsWith(UPDATE_EVENT_PREFIX)) {
 									const model = event.name.slice(UPDATE_EVENT_PREFIX.length);
-									const label = DIRECTIVE_V_MODEL
-										+ (attrNameCasing === AttrNameCasing.Camel ? model : hyphenateAttr(model));
+									const label =
+										DIRECTIVE_V_MODEL +
+										(attrNameCasing === AttrNameCasing.Camel ? model : hyphenateAttr(model));
 									attributes.push({
 										name: label,
 										description: createDescription(event),
@@ -859,7 +866,7 @@ export function create(
 							return attributes;
 						},
 						provideValues: (tag, attr) => {
-							return getAttrValues(tag, attr).map(value => ({ name: value }));
+							return getAttrValues(tag, attr).map((value) => ({ name: value }));
 						},
 					},
 					{
@@ -905,12 +912,14 @@ export function create(
 				function getAttrValues(tag: string, attr: string) {
 					if (!values) {
 						values = [];
-						tasks.push((async () => {
-							if (tag === 'slot' && attr === 'name') {
-								values = await tsserver.getComponentSlots(root.fileName) ?? [];
-							}
-							version++;
-						})());
+						tasks.push(
+							(async () => {
+								if (tag === 'slot' && attr === 'name') {
+									values = (await tsserver.getComponentSlots(root.fileName)) ?? [];
+								}
+								version++;
+							})(),
+						);
 					}
 					return values;
 				}
@@ -920,13 +929,15 @@ export function create(
 					if (!data) {
 						data = { attrs: [], meta: undefined };
 						tagDataMap.set(tag, data);
-						tasks.push((async () => {
-							tagDataMap.set(tag, {
-								attrs: await tsserver.getElementAttrs(root.fileName, tag) ?? [],
-								meta: await tsserver.getComponentMeta(root.fileName, tag),
-							});
-							version++;
-						})());
+						tasks.push(
+							(async () => {
+								tagDataMap.set(tag, {
+									attrs: (await tsserver.getElementAttrs(root.fileName, tag)) ?? [],
+									meta: await tsserver.getComponentMeta(root.fileName, tag),
+								});
+								version++;
+							})(),
+						);
 					}
 					return data;
 				}
@@ -934,10 +945,12 @@ export function create(
 				function getDirectives() {
 					if (!directives) {
 						directives = [];
-						tasks.push((async () => {
-							directives = await tsserver.getComponentDirectives(root.fileName) ?? [];
-							version++;
-						})());
+						tasks.push(
+							(async () => {
+								directives = (await tsserver.getComponentDirectives(root.fileName)) ?? [];
+								version++;
+							})(),
+						);
 					}
 					return directives;
 				}
@@ -946,15 +959,17 @@ export function create(
 					if (!components || !elements) {
 						components = [];
 						elements = [];
-						tasks.push((async () => {
-							const res = await Promise.all([
-								tsserver.getComponentNames(root.fileName),
-								tsserver.getElementNames(root.fileName),
-							]);
-							components = res[0] ?? [];
-							elements = res[1] ?? [];
-							version++;
-						})());
+						tasks.push(
+							(async () => {
+								const res = await Promise.all([
+									tsserver.getComponentNames(root.fileName),
+									tsserver.getElementNames(root.fileName),
+								]);
+								components = res[0] ?? [];
+								elements = res[1] ?? [];
+								version++;
+							})(),
+						);
 					}
 					return {
 						components,
@@ -974,16 +989,19 @@ export function create(
 				}
 
 				const [text, ...modifiers] = replacement.text.split('.') as [string, ...string[]];
-				const isVOn = text.startsWith(DIRECTIVE_V_ON) || text.startsWith(V_ON_SHORTHAND) && text.length > 1;
-				const isVBind = text.startsWith(DIRECTIVE_V_BIND) || text.startsWith(V_BIND_SHORTHAND) && text.length > 1;
+				const isVOn =
+					text.startsWith(DIRECTIVE_V_ON) || (text.startsWith(V_ON_SHORTHAND) && text.length > 1);
+				const isVBind =
+					text.startsWith(DIRECTIVE_V_BIND) ||
+					(text.startsWith(V_BIND_SHORTHAND) && text.length > 1);
 				const isVModel = text.startsWith(DIRECTIVE_V_MODEL) || text === 'v-model';
 				const currentModifiers = isVOn
 					? vOnModifiers
 					: isVBind
-					? vBindModifiers
-					: isVModel
-					? vModelModifiers
-					: undefined;
+						? vBindModifiers
+						: isVModel
+							? vModelModifiers
+							: undefined;
 
 				if (!currentModifiers) {
 					return;
@@ -995,7 +1013,14 @@ export function create(
 					}
 
 					const description = currentModifiers[modifier]!;
-					const insertText = text + modifiers.slice(0, -1).map(m => '.' + m).join('') + '.' + modifier;
+					const insertText =
+						text +
+						modifiers
+							.slice(0, -1)
+							.map((m) => '.' + m)
+							.join('') +
+						'.' +
+						modifier;
 					const newItem: html.CompletionItem = {
 						label: modifier,
 						filterText: insertText,
@@ -1018,7 +1043,7 @@ export function create(
 
 	function updateExtraCustomData(newData: html.IHTMLDataProvider[]) {
 		htmlData = newData;
-		onDidChangeCustomDataListeners.forEach(l => l());
+		onDidChangeCustomDataListeners.forEach((l) => l());
 	}
 }
 
@@ -1032,17 +1057,18 @@ function getReplacement(item: html.CompletionItem, doc: TextDocument) {
 	}
 }
 
-function extractDirectiveModifiers(directive: html.IAttributeData | undefined): Record<string, string> {
+function extractDirectiveModifiers(
+	directive: html.IAttributeData | undefined,
+): Record<string, string> {
 	const modifiers: Record<string, string> = {};
 	if (!directive) {
 		return modifiers;
 	}
-	const markdown = typeof directive.description === 'object'
-		? directive.description.value
-		: directive.description ?? '';
-	const modifierLines = markdown
-		.split('\n- ')[4]
-		?.split('\n').slice(2, -1) ?? [];
+	const markdown =
+		typeof directive.description === 'object'
+			? directive.description.value
+			: (directive.description ?? '');
+	const modifierLines = markdown.split('\n- ')[4]?.split('\n').slice(2, -1) ?? [];
 	for (let text of modifierLines) {
 		text = text.slice('  - `.'.length);
 		const [name, desc] = text.split('` - ') as [string, string];
@@ -1051,16 +1077,19 @@ function extractDirectiveModifiers(directive: html.IAttributeData | undefined): 
 	return modifiers;
 }
 
-function extractModelModifiers(attributes: html.IAttributeData[] | undefined): Record<string, string> {
+function extractModelModifiers(
+	attributes: html.IAttributeData[] | undefined,
+): Record<string, string> {
 	const modifiers: Record<string, string> = {};
 	if (!attributes) {
 		return modifiers;
 	}
 	for (const modifier of attributes) {
-		const description = typeof modifier.description === 'object'
-			? modifier.description.value
-			: modifier.description ?? '';
-		const references = modifier.references?.map(ref => `[${ref.name}](${ref.url})`).join(' | ');
+		const description =
+			typeof modifier.description === 'object'
+				? modifier.description.value
+				: (modifier.description ?? '');
+		const references = modifier.references?.map((ref) => `[${ref.name}](${ref.url})`).join(' | ');
 		modifiers[modifier.name] = description + '\n\n' + references;
 	}
 	return modifiers;

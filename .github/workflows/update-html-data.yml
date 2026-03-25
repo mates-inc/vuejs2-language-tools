@@ -11,20 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: voidzero-dev/setup-vp@v1
         with:
           node-version: 24
-          cache: pnpm
+          cache: true
 
-      - run: pnpm install
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
+      - run: vp install
 
       - name: Update HTML Data
-        run: cd packages/language-service && npm run update-html-data
+        run: vp run --filter ./packages/language-service update-html-data
 
       - name: Commit
         uses: EndBug/add-and-commit@v9

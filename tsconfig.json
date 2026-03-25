@@ -4,11 +4,7 @@
 		"noEmit": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": [
-		"packages/*/tests",
-		"tsslint.config.ts",
-		"lint/*.ts"
-	],
+	"include": ["packages/*/tests", "vite.config.ts"],
 	"references": [
 		{ "path": "./extensions/vscode/tsconfig.json" },
 		{ "path": "./packages/component-meta/tsconfig.json" },

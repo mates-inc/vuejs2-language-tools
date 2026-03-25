@@ -1,13 +1,15 @@
 import type { TextDocument } from '@volar/language-server';
 import * as path from 'node:path';
 import type * as ts from 'typescript';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vite-plus/test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.js';
 
 test('Vue tags', async () => {
 	expect(
-		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<|`)).items.map(item => item.label),
+		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<|`)).items.map(
+			(item) => item.label,
+		),
 	).toMatchInlineSnapshot(`
 			[
 			  "template",
@@ -47,9 +49,15 @@ test('Vue tags', async () => {
 
 test('#4670', async () => {
 	expect(
-		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><div click| /></template>`)).items.map(
-			item => item.label,
-		).filter(label => label.includes('click')),
+		(
+			await requestCompletionListToVueServer(
+				'fixture.vue',
+				'vue',
+				`<template><div click| /></template>`,
+			)
+		).items
+			.map((item) => item.label)
+			.filter((label) => label.includes('click')),
 	).toMatchInlineSnapshot(`
 		[
 		  "@auxclick",
@@ -64,9 +72,9 @@ test('#4670', async () => {
 
 test('HTML tags and built-in components', async () => {
 	expect(
-		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><| /></template>`)).items.map(item =>
-			item.label
-		),
+		(
+			await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><| /></template>`)
+		).items.map((item) => item.label),
 	).toMatchInlineSnapshot(`
 		[
 		  "!DOCTYPE",
@@ -268,8 +276,9 @@ test('Auto import', async () => {
 		} satisfies import('typescript').server.protocol.ConfigureRequestArguments,
 	});
 	expect(
-		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><| /></template>`)).items
-			.map(item => item.label),
+		(
+			await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><| /></template>`)
+		).items.map((item) => item.label),
 	).toMatchInlineSnapshot(`
 		[
 		  "!DOCTYPE",
@@ -633,26 +642,49 @@ test('Boolean props', async () => {
 });
 
 test('Directives', async () => {
-	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-ht|></div></template>`, 'v-html');
-	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-cl|></div></template>`, 'v-cloak');
-	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-el|></div></template>`, 'v-else');
-	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-p|></div></template>`, 'v-pre');
+	await requestCompletionItemToVueServer(
+		'fixture.vue',
+		'vue',
+		`<template><div v-ht|></div></template>`,
+		'v-html',
+	);
+	await requestCompletionItemToVueServer(
+		'fixture.vue',
+		'vue',
+		`<template><div v-cl|></div></template>`,
+		'v-cloak',
+	);
+	await requestCompletionItemToVueServer(
+		'fixture.vue',
+		'vue',
+		`<template><div v-el|></div></template>`,
+		'v-else',
+	);
+	await requestCompletionItemToVueServer(
+		'fixture.vue',
+		'vue',
+		`<template><div v-p|></div></template>`,
+		'v-pre',
+	);
 });
 
 test('Directive modifiers', async () => {
 	expect(
-		(await requestCompletionListToVueServer(
-			'fixture.vue',
-			'vue',
-			`<template><div :foo.|></div></template>`,
-		)).items.filter(item => item.label === 'camel').length,
+		(
+			await requestCompletionListToVueServer(
+				'fixture.vue',
+				'vue',
+				`<template><div :foo.|></div></template>`,
+			)
+		).items.filter((item) => item.label === 'camel').length,
 	).toBe(1);
 
 	expect(
-		(await requestCompletionListToTsServer(
-			'fixture.vue',
-			'vue',
-			`
+		(
+			await requestCompletionListToTsServer(
+				'fixture.vue',
+				'vue',
+				`
 			<template>
 				<div v-foo.|></div>
 			</template>
@@ -661,7 +693,8 @@ test('Directive modifiers', async () => {
 			let vFoo!: import('vue').FunctionDirective<any, any, 'attr' | 'prop'>;
 			</script>
 		`,
-		)).map(item => item.name),
+			)
+		).map((item) => item.name),
 	).toMatchInlineSnapshot(`
 			[
 			  "attr",
@@ -735,7 +768,11 @@ test('#2454', async () => {
 });
 
 test.skip('#2511', async () => {
-	await prepareDocument('tsconfigProject/component-for-auto-import.vue', 'vue', `<script setup lang="ts"></script>`);
+	await prepareDocument(
+		'tsconfigProject/component-for-auto-import.vue',
+		'vue',
+		`<script setup lang="ts"></script>`,
+	);
 	expect(
 		await requestCompletionItemToTsServer(
 			'tsconfigProject/fixture.vue',
@@ -1048,7 +1085,7 @@ async function requestCompletionItemToVueServer(
 	itemLabel: string,
 ) {
 	const completions = await requestCompletionListToVueServer(fileName, languageId, content);
-	let completion = completions.items.find(item => item.label === itemLabel);
+	let completion = completions.items.find((item) => item.label === itemLabel);
 	expect(completion).toBeDefined();
 	if (completion!.data) {
 		const server = await getLanguageServer();
@@ -1058,7 +1095,11 @@ async function requestCompletionItemToVueServer(
 	return completion!;
 }
 
-async function requestCompletionListToVueServer(fileName: string, languageId: string, content: string) {
+async function requestCompletionListToVueServer(
+	fileName: string,
+	languageId: string,
+	content: string,
+) {
 	const offset = content.indexOf('|');
 	expect(offset).toBeGreaterThanOrEqual(0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
@@ -1087,7 +1128,11 @@ async function requestCompletionItemToTsServer(
 	return completion!;
 }
 
-async function requestCompletionListToTsServer(fileName: string, languageId: string, content: string) {
+async function requestCompletionListToTsServer(
+	fileName: string,
+	languageId: string,
+	content: string,
+) {
 	const offset = content.indexOf('|');
 	expect(offset).toBeGreaterThanOrEqual(0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
@@ -1112,7 +1157,7 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
+	if (openedDocuments.every((d) => d.uri !== document.uri)) {
 		openedDocuments.push(document);
 	}
 	return document;

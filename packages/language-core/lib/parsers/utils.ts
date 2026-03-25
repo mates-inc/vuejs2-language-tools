@@ -11,24 +11,21 @@ export function parseBindingRanges(
 	const bindings: TextRange[] = [];
 	const components: TextRange[] = [];
 
-	ts.forEachChild(ast, node => {
+	ts.forEachChild(ast, (node) => {
 		if (ts.isVariableStatement(node)) {
 			for (const decl of node.declarationList.declarations) {
 				const ranges = collectBindingRanges(ts, decl.name, ast);
 				bindings.push(...ranges);
 			}
-		}
-		else if (ts.isFunctionDeclaration(node)) {
+		} else if (ts.isFunctionDeclaration(node)) {
 			if (node.name && ts.isIdentifier(node.name)) {
 				bindings.push(_getStartEnd(node.name));
 			}
-		}
-		else if (ts.isClassDeclaration(node)) {
+		} else if (ts.isClassDeclaration(node)) {
 			if (node.name) {
 				bindings.push(_getStartEnd(node.name));
 			}
-		}
-		else if (ts.isEnumDeclaration(node)) {
+		} else if (ts.isEnumDeclaration(node)) {
 			bindings.push(_getStartEnd(node.name));
 		}
 
@@ -39,10 +36,9 @@ export function parseBindingRanges(
 				const { name, namedBindings } = node.importClause;
 
 				if (name) {
-					if (componentExtsensions.some(ext => moduleName.endsWith(ext))) {
+					if (componentExtsensions.some((ext) => moduleName.endsWith(ext))) {
 						components.push(_getStartEnd(name));
-					}
-					else {
+					} else {
 						bindings.push(_getStartEnd(name));
 					}
 				}
@@ -53,18 +49,16 @@ export function parseBindingRanges(
 								continue;
 							}
 							if (
-								element.propertyName
-								&& _getNodeText(element.propertyName) === 'default'
-								&& componentExtsensions.some(ext => moduleName.endsWith(ext))
+								element.propertyName &&
+								_getNodeText(element.propertyName) === 'default' &&
+								componentExtsensions.some((ext) => moduleName.endsWith(ext))
 							) {
 								components.push(_getStartEnd(element.name));
-							}
-							else {
+							} else {
 								bindings.push(_getStartEnd(element.name));
 							}
 						}
-					}
-					else {
+					} else {
 						bindings.push(_getStartEnd(namedBindings.name));
 					}
 				}
@@ -98,9 +92,10 @@ export function getClosestMultiLineCommentRange(
 		}
 		node = parents[i]!;
 	}
-	const comment = ts.getLeadingCommentRanges(ast.text, node.pos)
+	const comment = ts
+		.getLeadingCommentRanges(ast.text, node.pos)
 		?.reverse()
-		.find(range => range.kind === 3 satisfies ts.SyntaxKind.MultiLineCommentTrivia);
+		.find((range) => range.kind === (3 satisfies ts.SyntaxKind.MultiLineCommentTrivia));
 
 	if (comment) {
 		return {

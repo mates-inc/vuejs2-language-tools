@@ -20,7 +20,10 @@ export function create(): LanguageServicePlugin {
 		documentSelector: ['vue-root-tags'],
 		useDefaultDataProvider: false,
 		getCustomData(context) {
-			sfcDataProvider ??= html.newHTMLDataProvider('vue', loadLanguageBlocks(context.env.locale ?? 'en'));
+			sfcDataProvider ??= html.newHTMLDataProvider(
+				'vue',
+				loadLanguageBlocks(context.env.locale ?? 'en'),
+			);
 			return [sfcDataProvider];
 		},
 		async getFormattingOptions(document, options, context) {
@@ -29,7 +32,8 @@ export function create(): LanguageServicePlugin {
 				return {};
 			}
 
-			const formatSettings = await context.env.getConfiguration<html.HTMLFormatConfiguration>?.('html.format') ?? {};
+			const formatSettings =
+				(await context.env.getConfiguration<html.HTMLFormatConfiguration>?.('html.format')) ?? {};
 			const blockTypes = ['template', 'script', 'style'];
 
 			for (const customBlock of info.root.sfc.customBlocks) {
@@ -39,14 +43,15 @@ export function create(): LanguageServicePlugin {
 			return {
 				...options,
 				...formatSettings,
-				wrapAttributes: await context.env.getConfiguration<string>?.('vue.format.wrapAttributes') ?? 'auto',
+				wrapAttributes:
+					(await context.env.getConfiguration<string>?.('vue.format.wrapAttributes')) ?? 'auto',
 				unformatted: '',
 				contentUnformatted: blockTypes.join(','),
 				endWithNewline: options.insertFinalNewline
 					? true
 					: options.trimFinalNewlines
-					? false
-					: document.getText().endsWith('\n'),
+						? false
+						: document.getText().endsWith('\n'),
 			};
 		},
 	});
@@ -71,17 +76,28 @@ export function create(): LanguageServicePlugin {
 				async resolveEmbeddedCodeFormattingOptions(sourceScript, virtualCode, options) {
 					if (sourceScript.generated?.root instanceof VueVirtualCode) {
 						if (virtualCode.id === 'script_raw' || virtualCode.id === 'scriptsetup_raw') {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.script.initialIndent') ?? false) {
+							if (
+								(await context.env.getConfiguration<boolean>?.(
+									'vue.format.script.initialIndent',
+								)) ??
+								false
+							) {
 								options.initialIndentLevel++;
 							}
-						}
-						else if (virtualCode.id.startsWith('style_')) {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.style.initialIndent') ?? false) {
+						} else if (virtualCode.id.startsWith('style_')) {
+							if (
+								(await context.env.getConfiguration<boolean>?.('vue.format.style.initialIndent')) ??
+								false
+							) {
 								options.initialIndentLevel++;
 							}
-						}
-						else if (virtualCode.id === 'template') {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
+						} else if (virtualCode.id === 'template') {
+							if (
+								(await context.env.getConfiguration<boolean>?.(
+									'vue.format.template.initialIndent',
+								)) ??
+								true
+							) {
 								options.initialIndentLevel++;
 							}
 						}
@@ -104,10 +120,7 @@ export function create(): LanguageServicePlugin {
 					const sfcErrors: Diagnostic[] = [];
 					const { template } = sfc;
 
-					const {
-						startTagEnd = Infinity,
-						endTagStart = -Infinity,
-					} = template ?? {};
+					const { startTagEnd = Infinity, endTagStart = -Infinity } = template ?? {};
 
 					for (const error of vueSfc.errors) {
 						if ('code' in error) {
@@ -128,10 +141,7 @@ export function create(): LanguageServicePlugin {
 						}
 					}
 
-					return [
-						...originalResult ?? [],
-						...sfcErrors,
-					];
+					return [...(originalResult ?? []), ...sfcErrors];
 				},
 
 				provideDocumentSymbols(document) {
@@ -225,20 +235,26 @@ export function create(): LanguageServicePlugin {
 				},
 
 				async provideCompletionItems(document, position, context, token) {
-					const result = await htmlServiceInstance.provideCompletionItems?.(document, position, context, token);
+					const result = await htmlServiceInstance.provideCompletionItems?.(
+						document,
+						position,
+						context,
+						token,
+					);
 					if (!result) {
 						return;
 					}
-					result.items = result.items.filter(item =>
-						item.label !== '!DOCTYPE'
-						&& item.label !== 'Custom Blocks'
-						&& item.label !== 'data-'
+					result.items = result.items.filter(
+						(item) =>
+							item.label !== '!DOCTYPE' && item.label !== 'Custom Blocks' && item.label !== 'data-',
 					);
 
 					const tags = sfcDataProvider?.provideTags();
 
 					const scriptLangs = getLangs('script');
-					const scriptItems = result.items.filter(item => item.label === 'script' || item.label === 'script setup');
+					const scriptItems = result.items.filter(
+						(item) => item.label === 'script' || item.label === 'script setup',
+					);
 					for (const scriptItem of scriptItems) {
 						scriptItem.kind = 17 satisfies typeof CompletionItemKind.File;
 						scriptItem.detail = '.js';
@@ -250,16 +266,16 @@ export function create(): LanguageServicePlugin {
 								label: scriptItem.label + ' lang="' + lang + '"',
 								textEdit: scriptItem.textEdit
 									? {
-										...scriptItem.textEdit,
-										newText: scriptItem.textEdit.newText + ' lang="' + lang + '"',
-									}
+											...scriptItem.textEdit,
+											newText: scriptItem.textEdit.newText + ' lang="' + lang + '"',
+										}
 									: undefined,
 							});
 						}
 					}
 
 					const styleLangs = getLangs('style');
-					const styleItem = result.items.find(item => item.label === 'style');
+					const styleItem = result.items.find((item) => item.label === 'style');
 					if (styleItem) {
 						styleItem.kind = 17 satisfies typeof CompletionItemKind.File;
 						styleItem.detail = '.css';
@@ -273,7 +289,7 @@ export function create(): LanguageServicePlugin {
 					}
 
 					const templateLangs = getLangs('template');
-					const templateItem = result.items.find(item => item.label === 'template');
+					const templateItem = result.items.find((item) => item.label === 'template');
 					if (templateItem) {
 						templateItem.kind = 17 satisfies typeof CompletionItemKind.File;
 						templateItem.detail = '.html';
@@ -288,9 +304,9 @@ export function create(): LanguageServicePlugin {
 								label: templateItem.label + ' lang="' + lang + '"',
 								textEdit: templateItem.textEdit
 									? {
-										...templateItem.textEdit,
-										newText: templateItem.textEdit.newText + ' lang="' + lang + '"',
-									}
+											...templateItem.textEdit,
+											newText: templateItem.textEdit.newText + ' lang="' + lang + '"',
+										}
 									: undefined,
 							});
 						}
@@ -298,10 +314,12 @@ export function create(): LanguageServicePlugin {
 					return result;
 
 					function getLangs(label: string) {
-						return tags
-							?.find(tag => tag.name === label)?.attributes
-							.find(attr => attr.name === 'lang')?.values
-							?.map(({ name }) => name) ?? [];
+						return (
+							tags
+								?.find((tag) => tag.name === label)
+								?.attributes.find((attr) => attr.name === 'lang')
+								?.values?.map(({ name }) => name) ?? []
+						);
 					}
 				},
 			};
@@ -321,9 +339,9 @@ function getStyleCompletionItem(
 		label: styleItem.label + ' lang="' + lang + '"' + (attr ? ` ${attr}` : ''),
 		textEdit: styleItem.textEdit
 			? {
-				...styleItem.textEdit,
-				newText: styleItem.textEdit.newText + ' lang="' + lang + '"' + (attr ? ` ${attr}` : ''),
-			}
+					...styleItem.textEdit,
+					newText: styleItem.textEdit.newText + ' lang="' + lang + '"' + (attr ? ` ${attr}` : ''),
+				}
 			: undefined,
 	};
 }

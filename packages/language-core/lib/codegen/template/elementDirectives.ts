@@ -20,15 +20,19 @@ export function* generateElementDirectives(
 ): Generator<Code> {
 	for (const prop of node.props) {
 		if (
-			prop.type !== CompilerDOM.NodeTypes.DIRECTIVE
-			|| prop.name === 'slot'
-			|| prop.name === 'on'
-			|| prop.name === 'model'
-			|| prop.name === 'bind'
+			prop.type !== CompilerDOM.NodeTypes.DIRECTIVE ||
+			prop.name === 'slot' ||
+			prop.name === 'on' ||
+			prop.name === 'model' ||
+			prop.name === 'bind'
 		) {
 			continue;
 		}
-		const token = yield* startBoundary('template', prop.loc.start.offset, codeFeatures.verification);
+		const token = yield* startBoundary(
+			'template',
+			prop.loc.start.offset,
+			codeFeatures.verification,
+		);
 		yield `__VLS_asFunctionalDirective(`;
 		yield* generateIdentifier(options, ctx, prop);
 		yield `, {} as import('${options.vueCompilerOptions.lib}').ObjectDirective)(null!, { ...__VLS_directiveBindingRestFields, `;
@@ -51,15 +55,11 @@ function* generateIdentifier(
 	const token = yield* startBoundary('template', startOffset, codeFeatures.verification);
 	yield names.directives;
 	yield `.`;
-	yield* generateCamelized(
-		rawName,
-		'template',
-		prop.loc.start.offset,
-		{
-			...codeFeatures.withoutHighlightAndCompletion,
-			verification: options.vueCompilerOptions.checkUnknownDirectives && !isBuiltInDirective(prop.name),
-		},
-	);
+	yield* generateCamelized(rawName, 'template', prop.loc.start.offset, {
+		...codeFeatures.withoutHighlightAndCompletion,
+		verification:
+			options.vueCompilerOptions.checkUnknownDirectives && !isBuiltInDirective(prop.name),
+	});
 	if (!isBuiltInDirective(prop.name)) {
 		ctx.recordComponentAccess('template', camelize(rawName), prop.loc.start.offset);
 	}
@@ -82,13 +82,8 @@ function* generateArg(
 	yield endBoundary(token, startOffset + arg.content.length);
 	yield `: `;
 	if (arg.isStatic) {
-		yield* generateStringLiteralKey(
-			arg.content,
-			startOffset,
-			codeFeatures.all,
-		);
-	}
-	else {
+		yield* generateStringLiteralKey(arg.content, startOffset, codeFeatures.all);
+	} else {
 		yield* generateInterpolation(
 			options,
 			ctx,
@@ -145,10 +140,5 @@ function* generateValue(
 	yield `value`;
 	yield endBoundary(token, exp.loc.end.offset);
 	yield `: `;
-	yield* generatePropExp(
-		options,
-		ctx,
-		prop,
-		exp,
-	);
+	yield* generatePropExp(options, ctx, prop, exp);
 }

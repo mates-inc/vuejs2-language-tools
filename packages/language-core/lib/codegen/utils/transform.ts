@@ -5,7 +5,11 @@ export interface CodeTransform {
 	generate(): Iterable<Code>;
 }
 
-export function replace(start: number, end: number, replacement: () => Iterable<Code>): CodeTransform {
+export function replace(
+	start: number,
+	end: number,
+	replacement: () => Iterable<Code>,
+): CodeTransform {
 	return {
 		range: [start, end],
 		generate: replacement,

@@ -1,5 +1,6 @@
 import type * as ts from 'typescript';
 import type { Code, Sfc, VueCompilerOptions } from '../../types';
+import { getSlotsPropertyName } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import * as names from '../names';
 import { endOfLine, newLine } from '../utils';
@@ -42,12 +43,8 @@ function* generateWorker(
 ): Generator<Code> {
 	const endScope = ctx.startScope();
 	ctx.declare(...options.setupConsts);
-	const {
-		slotsAssignName,
-		propsAssignName,
-		vueCompilerOptions,
-		template,
-	} = options;
+	const { slotsAssignName, propsAssignName, vueCompilerOptions, template } = options;
+	const slotsPropertyName = getSlotsPropertyName(vueCompilerOptions.target);
 
 	if (slotsAssignName) {
 		ctx.declare(slotsAssignName);
@@ -56,7 +53,7 @@ function* generateWorker(
 		ctx.declare(propsAssignName);
 	}
 	if (vueCompilerOptions.inferTemplateDollarSlots) {
-		ctx.dollarVars.add('$slots');
+		ctx.dollarVars.add(slotsPropertyName);
 	}
 	if (vueCompilerOptions.inferTemplateDollarAttrs) {
 		ctx.dollarVars.add('$attrs');
@@ -78,9 +75,9 @@ function* generateWorker(
 
 	if (ctx.dollarVars.size) {
 		yield `var ${names.dollars}!: {${newLine}`;
-		if (ctx.dollarVars.has('$slots')) {
+		if (ctx.dollarVars.has(slotsPropertyName)) {
 			const type = ctx.generatedTypes.has(names.Slots) ? names.Slots : `{}`;
-			yield `$slots: ${type}${endOfLine}`;
+			yield `${slotsPropertyName}: ${type}${endOfLine}`;
 		}
 		if (ctx.dollarVars.has('$attrs')) {
 			yield `$attrs: import('${vueCompilerOptions.lib}').ComponentPublicInstance['$attrs']`;
@@ -123,15 +120,8 @@ function* generateSlotsType(
 	for (const slot of ctx.slots) {
 		yield `${newLine}& { `;
 		if (slot.name && slot.offset !== undefined) {
-			yield* generateObjectProperty(
-				options,
-				ctx,
-				slot.name,
-				slot.offset,
-				codeFeatures.navigation,
-			);
-		}
-		else {
+			yield* generateObjectProperty(options, ctx, slot.name, slot.offset, codeFeatures.navigation);
+		} else {
 			const token = yield* startBoundary('template', slot.tagRange[0], codeFeatures.navigation);
 			yield `default`;
 			yield endBoundary(token, slot.tagRange[1]);
@@ -147,9 +137,9 @@ function* generateInheritedAttrsType(ctx: TemplateCodegenContext) {
 	}
 	ctx.generatedTypes.add(names.InheritedAttrs);
 
-	yield `type ${names.InheritedAttrs} = Partial<${
-		[...ctx.inheritedAttrVars].map(name => `typeof ${name}`).join(` & `)
-	}>`;
+	yield `type ${names.InheritedAttrs} = Partial<${[...ctx.inheritedAttrVars]
+		.map((name) => `typeof ${name}`)
+		.join(` & `)}>`;
 	yield endOfLine;
 }
 
@@ -174,13 +164,7 @@ function* generateTemplateRefsType(
 				yield ` | `;
 			}
 			yield `{ `;
-			yield* generateObjectProperty(
-				options,
-				ctx,
-				name,
-				offset,
-				codeFeatures.navigation,
-			);
+			yield* generateObjectProperty(options, ctx, name, offset, codeFeatures.navigation);
 			yield `: ${typeExp} }`;
 		}
 		if (refs.length >= 2) {

@@ -44,22 +44,18 @@ export class VueVirtualCode implements VirtualCode {
 		ts: typeof import('typescript'),
 	) {
 		this._snapshot = signal(initSnapshot);
-		this._parsedSfcResult = computed(lastResult => this.parseSfc(plugins, lastResult));
-		this._ir = useIR(
-			ts,
-			plugins,
-			fileName,
-			this._snapshot,
-			() => this._parsedSfcResult()?.result,
-		);
+		this._parsedSfcResult = computed((lastResult) => this.parseSfc(plugins, lastResult));
+		this._ir = useIR(ts, plugins, fileName, this._snapshot, () => this._parsedSfcResult()?.result);
 		this._embeddedCodes = useEmbeddedCodes(plugins, fileName, this._ir);
 		this._mappings = computed(() => {
-			return [{
-				sourceOffsets: [0],
-				generatedOffsets: [0],
-				lengths: [this._snapshot().getLength()],
-				data: allCodeFeatures,
-			}];
+			return [
+				{
+					sourceOffsets: [0],
+					generatedOffsets: [0],
+					lengths: [this._snapshot().getLength()],
+					data: allCodeFeatures,
+				},
+			];
 		});
 	}
 
@@ -98,8 +94,12 @@ export class VueVirtualCode implements VirtualCode {
 		}
 
 		for (const plugin of plugins) {
-			const sfc = plugin.parseSFC2?.(this.fileName, this.languageId, snapshot.getText(0, snapshot.getLength()))
-				?? plugin.parseSFC?.(this.fileName, snapshot.getText(0, snapshot.getLength()));
+			const sfc =
+				plugin.parseSFC2?.(
+					this.fileName,
+					this.languageId,
+					snapshot.getText(0, snapshot.getLength()),
+				) ?? plugin.parseSFC?.(this.fileName, snapshot.getText(0, snapshot.getLength()));
 			if (sfc) {
 				return {
 					snapshot,

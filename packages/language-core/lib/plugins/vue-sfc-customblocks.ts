@@ -17,12 +17,7 @@ const plugin: VueLanguagePlugin = () => {
 				const index = parseInt(embeddedFile.id.slice('custom_block_'.length));
 				const customBlock = sfc.customBlocks[index]!;
 
-				embeddedFile.content.push([
-					customBlock.content,
-					customBlock.name,
-					0,
-					allCodeFeatures,
-				]);
+				embeddedFile.content.push([customBlock.content, customBlock.name, 0, allCodeFeatures]);
 			}
 		},
 	};

@@ -7,7 +7,10 @@ import { generateEscaped } from '../utils/escaped';
 const classNameEscapeRegex = /([\\'])/;
 
 // For language-service/lib/plugins/vue-scoped-class-links.ts usage
-export const references: WeakMap<SfcBlock, [version: string, [className: string, offset: number][]]> = new WeakMap();
+export const references: WeakMap<
+	SfcBlock,
+	[version: string, [className: string, offset: number][]]
+> = new WeakMap();
 
 export function* generateStyleScopedClassReference(
 	block: SfcBlock,
@@ -27,8 +30,7 @@ export function* generateStyleScopedClassReference(
 		const arr: [className: string, offset: number][] = [];
 		references.set(block, [block.content, arr]);
 		arr.push([className, offset]);
-	}
-	else {
+	} else {
 		cache[1].push([className, offset]);
 	}
 

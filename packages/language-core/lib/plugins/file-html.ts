@@ -9,7 +9,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 		version: 2.2,
 
 		getLanguageId(fileName) {
-			if (vueCompilerOptions.petiteVueExtensions.some(ext => fileName.endsWith(ext))) {
+			if (vueCompilerOptions.petiteVueExtensions.some((ext) => fileName.endsWith(ext))) {
 				return 'html';
 			}
 		},
@@ -79,8 +79,10 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 					};
 				}
 
-				templateContent = templateContent.slice(0, match.index) + ' '.repeat(matchText.length)
-					+ templateContent.slice(match.index + matchText.length);
+				templateContent =
+					templateContent.slice(0, match.index) +
+					' '.repeat(matchText.length) +
+					templateContent.slice(match.index + matchText.length);
 			}
 
 			sfc.descriptor.template = {
